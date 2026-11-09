@@ -141,7 +141,8 @@ Las entidades del sistema son diez:
    - `stockDisponible`: ejemplares en estado DISPONIBLE.
 4. Si el stockTotal es menor que el stockMinimo, el libro aparece en el listado de "libros bajo stock mínimo" del panel, para que el personal gestione la compra por fuera del sistema.
 5. Solo se puede eliminar si no tiene ejemplares registrados.
-6. Atributos:
+6. Si el libro tiene ejemplares ubicados en bloques, no se puede modificar su clasificación CDD ni sus dimensiones (esos ejemplares quedarían en un bloque o fila que ya no les corresponde).
+7. Atributos:
    - `idLibro`: identificador único.
    - `isbn` (único).
    - `titulo`.
@@ -172,7 +173,8 @@ Las entidades del sistema son diez:
 5. El rango CDD, la cantidad de filas y las dimensiones de las filas solo se pueden modificar si el bloque no tiene ejemplares asignados (para no dejar ejemplares mal ubicados). La ubicación física se puede modificar siempre.
 6. Un bloque solo se puede desactivar o eliminar si no tiene ejemplares asignados. Un bloque inactivo no recibe ejemplares y su rango no se tiene en cuenta para la regla de superposición.
 7. Atributos:
-   - `idBloque`: identificador alfanumérico ingresado por el usuario (por ejemplo, "A1"; único).
+   - `idBloque`: identificador interno, generado por el sistema.
+   - `codigo`: identificador alfanumérico ingresado por el usuario (por ejemplo, "A1"; único).
    - `ubicacion`: descripción física (piso, pasillo, estante).
    - `cddInicio`.
    - `cddFin` (mayor o igual a cddInicio).

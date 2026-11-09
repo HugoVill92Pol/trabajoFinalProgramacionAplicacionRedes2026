@@ -4,3 +4,15 @@
 
 # macOS
 .DS_Store
+
+# Editores
+.vscode/
+.idea/
+
+# Backend (Maven)
+backend/target/
+
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
