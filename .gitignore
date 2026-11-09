@@ -1,0 +1,6 @@
+# Archivos temporales de Microsoft Office (Word, Excel, PowerPoint)
+~$*
+*.tmp
+
+# macOS
+.DS_Store
