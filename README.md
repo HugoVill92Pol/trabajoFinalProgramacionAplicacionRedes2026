@@ -47,13 +47,18 @@ CREATE ROLE biblioteca LOGIN PASSWORD 'biblioteca';
 CREATE DATABASE biblioteca OWNER biblioteca;
 ```
 
-No hace falta crear las tablas: **Flyway** las crea al iniciar el backend con los scripts de [backend/src/main/resources/db/migration](backend/src/main/resources/db/migration):
+No hace falta crear las tablas: los scripts SQL están en la carpeta [sql/](sql) y **Flyway** los aplica con `./script/db.sh` y también al iniciar el backend (Maven los copia al classpath en `db/migration`):
 
 | Script | Contenido |
 |---|---|
 | `V1__esquema_inicial.sql` | Tablas, claves, restricciones e índices |
 | `V2__datos_iniciales.sql` | Roles fijos y usuario administrador inicial |
 | `V3__datos_demo.sql` | Datos de demostración (gestores, planes, bloques, libros, ejemplares, lectores) |
+
+Para crear la base y cargar o actualizar los scripts: `./script/db.sh` (con `--reset` la recrea desde cero). Convención de nombres en `sql/`:
+
+- `V<n>__descripcion.sql`: se ejecuta **una sola vez**, en orden de versión. Un script ya aplicado no se edita; los cambios van en un script nuevo (`V4__...`).
+- `R__descripcion.sql`: se **vuelve a ejecutar cada vez que cambia** su contenido (vistas, funciones). Debe poder ejecutarse varias veces (`CREATE OR REPLACE`, `ON CONFLICT DO NOTHING`, etc.).
 
 ### 3.2 Backend (API REST): puerto 8080
 

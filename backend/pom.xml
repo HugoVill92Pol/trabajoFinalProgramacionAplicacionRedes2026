@@ -108,6 +108,22 @@
 	</dependencies>
 
 	<build>
+		<resources>
+			<!-- Recursos normales del backend (application.yml, etc.). -->
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<!-- Los scripts SQL viven en la carpeta sql/ de la raíz del proyecto. Se copian al
+			     classpath en db/migration para que Flyway los aplique al iniciar el backend.
+			     script/db.sh aplica los mismos archivos directamente desde sql/. -->
+			<resource>
+				<directory>${project.basedir}/../sql</directory>
+				<targetPath>db/migration</targetPath>
+				<includes>
+					<include>**/*.sql</include>
+				</includes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
