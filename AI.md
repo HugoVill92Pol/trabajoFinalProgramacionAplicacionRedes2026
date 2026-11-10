@@ -37,6 +37,18 @@ Me gusta la idea. Me gusta que el proyecto sea chico, solido y que se entienda p
 Me convenció lo definido en @definicion_proyecto_biblioteca_v2.md . ¿Podrias construir el proyecto por favor?
 ```
 
+**Prompt 5:**
+
+```
+Cuales son los usuarios de prueba?
+```
+
+**Prompt 6:**
+
+```
+Se puede actualizar el AI.md?
+```
+
 ### Sesión anterior con Claude (definición inicial)
 
 <!-- TODO: pegar aquí, sin editar, los prompts usados para generar definion_proyecto_a_trabajar.docx -->
