@@ -21,8 +21,13 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 public class JwtConfig {
 
+    /** Clave secreta (HMAC) con la que se firman y verifican los tokens. */
     private final SecretKey clave;
 
+    /**
+     * @param secreto texto secreto leído de application.yml (app.jwt.secreto). Debe tener 32+ caracteres
+     *                (256 bits), que es lo mínimo que exige HS256; si no, la app no arranca.
+     */
     public JwtConfig(@Value("${app.jwt.secreto}") String secreto) {
         if (secreto.length() < 32) {
             throw new IllegalStateException("app.jwt.secreto debe tener al menos 32 caracteres");
@@ -30,11 +35,16 @@ public class JwtConfig {
         this.clave = new SecretKeySpec(secreto.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }
 
+    /** Firma tokens nuevos. Lo usa AuthService al hacer login. */
     @Bean
     public JwtEncoder jwtEncoder() {
         return new NimbusJwtEncoder(new ImmutableSecret<>(clave));
     }
 
+    /**
+     * Verifica la firma y la expiración de los tokens que llegan en cada petición.
+     * Lo usa automáticamente Spring Security (oauth2ResourceServer en SecurityConfig).
+     */
     @Bean
     public JwtDecoder jwtDecoder() {
         return NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();

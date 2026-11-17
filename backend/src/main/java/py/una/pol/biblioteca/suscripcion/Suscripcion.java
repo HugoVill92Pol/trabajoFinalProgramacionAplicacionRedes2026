@@ -30,24 +30,29 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Suscripcion {
 
+    /** Clave primaria (columna id_suscripcion), generada por la base. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_suscripcion")
     private Long id;
 
+    /** Lector suscripto. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_lector")
     private Lector lector;
 
+    /** Plan contratado (define precio, máximo de libros, días de préstamo y multa). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_plan")
     private Plan plan;
 
+    /** Día en que comenzó la suscripción. */
     private LocalDate fechaInicio;
 
     /** Fecha hasta la cual está pagada (inclusive). */
     private LocalDate fechaVencimiento;
 
+    /** ACTIVA o CANCELADA, guardado como texto. */
     @Enumerated(EnumType.STRING)
     private EstadoSuscripcion estado;
 

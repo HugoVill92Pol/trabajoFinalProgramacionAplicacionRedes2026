@@ -19,14 +19,17 @@ import py.una.pol.biblioteca.suscripcion.SuscripcionDtos.PagoResponse;
 import py.una.pol.biblioteca.suscripcion.SuscripcionDtos.SuscripcionCrearRequest;
 import py.una.pol.biblioteca.suscripcion.SuscripcionDtos.SuscripcionResponse;
 
+/** Endpoints REST de suscripciones (/api/suscripciones). Solo ADMINISTRADOR y GESTOR_MEMBRESIAS. */
 @Tag(name = "Suscripciones y pagos")
 @RestController
 @RequestMapping("/api/suscripciones")
 @RequiredArgsConstructor
 public class SuscripcionController {
 
+    /** Lógica de suscripciones (inyectada por constructor gracias a @RequiredArgsConstructor). */
     private final SuscripcionService suscripcionService;
 
+    // POST /api/suscripciones
     @Operation(summary = "Crear suscripción con su primer pago")
     @PostMapping
     public ResponseEntity<SuscripcionResponse> crear(@Valid @RequestBody SuscripcionCrearRequest req) {
@@ -35,12 +38,14 @@ public class SuscripcionController {
                 .path("/{id}").buildAndExpand(creada.id()).toUri()).body(creada);
     }
 
+    // GET /api/suscripciones/{id}
     @Operation(summary = "Ver una suscripción con sus pagos")
     @GetMapping("/{id}")
     public SuscripcionResponse obtener(@PathVariable Long id) {
         return suscripcionService.obtener(id);
     }
 
+    // POST /api/suscripciones/{id}/pagos
     @Operation(summary = "Registrar un pago (extiende el vencimiento)")
     @PostMapping("/{id}/pagos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -48,6 +53,7 @@ public class SuscripcionController {
         return suscripcionService.registrarPago(id, req);
     }
 
+    // POST /api/suscripciones/{id}/cancelar
     @Operation(summary = "Cancelar la suscripción")
     @PostMapping("/{id}/cancelar")
     public SuscripcionResponse cancelar(@PathVariable Long id) {

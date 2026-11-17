@@ -31,31 +31,42 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Ejemplar {
 
+    /** Clave primaria (columna id_ejemplar), generada por la base. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_ejemplar")
     private Long id;
 
+    /** Código único visible de la copia (el de la etiqueta); se usa para registrar préstamos. */
     @Setter
     private String codigo;
 
+    /**
+     * Libro al que pertenece esta copia. @ManyToOne: muchos ejemplares -> un libro (columna id_libro).
+     * LAZY: el libro no se carga de la base hasta que se lo usa por primera vez.
+     */
     @Setter
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_libro")
     private Libro libro;
 
+    /** Bloque donde está guardado; null si está pendiente de ubicación o retirado. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_bloque")
     private Bloque bloque;
 
+    /** Número de fila dentro del bloque; null si no está ubicado. */
     private Integer fila;
 
+    /** Estado actual. EnumType.STRING: se guarda el nombre ("DISPONIBLE") y no un número. */
     @Enumerated(EnumType.STRING)
     private EstadoEjemplar estado = EstadoEjemplar.PENDIENTE_UBICACION;
 
+    /** Si está pendiente: por qué no se pudo ubicar. null en los demás casos. */
     @Enumerated(EnumType.STRING)
     private MotivoSinUbicar motivoSinUbicar;
 
+    /** Fecha en que la copia se registró en la biblioteca. */
     @Setter
     private LocalDate fechaIngreso;
 
@@ -106,6 +117,13 @@ public class Ejemplar {
         this.estado = EstadoEjemplar.RETIRADO;
     }
 
+    /**
+     * Valida que el ejemplar esté en el estado requerido antes de una transición;
+     * si no, lanza ReglaNegocioException (409) con un mensaje explicativo.
+     *
+     * @param requerido estado en el que debe estar.
+     * @param accion    texto de la acción, para el mensaje (ej "prestar").
+     */
     private void exigirEstado(EstadoEjemplar requerido, String accion) {
         if (estado != requerido) {
             throw new ReglaNegocioException("No se puede " + accion + " el ejemplar " + codigo

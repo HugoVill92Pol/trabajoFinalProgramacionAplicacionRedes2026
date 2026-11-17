@@ -8,6 +8,10 @@ import { mensajeError } from '../../core/errores';
 import { Libro } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/**
+ * Lista de libros con buscador (ruta /libros). Muestra el stock calculado de cada libro.
+ * El botón "Nuevo libro" solo aparece si el usuario puede editar (inventario).
+ */
 @Component({
   selector: 'app-libro-lista',
   imports: [RouterLink, FormsModule, EstadoCarga],
@@ -56,22 +60,32 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class LibroLista implements OnInit {
+  /** Servicio que llama a la API de libros. */
   private readonly libroService = inject(LibroService);
+  /** Servicio de sesión: usuario logueado y sus roles. */
   private readonly auth = inject(AuthService);
 
+  /** Texto escrito en el buscador (enlazado al input con [(ngModel)]). */
   protected busqueda = '';
+  /** Libros que se muestran en la tabla. */
   protected readonly libros = signal<Libro[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true si el usuario puede modificar (admin o gestor de inventario); oculta los botones si no. */
   protected readonly puedeEditar = computed(() => this.auth.tieneRol(ROLES.ADMIN, ROLES.INVENTARIO));
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
+    // Si busqueda está vacía, el backend devuelve todos los libros.
     this.libroService.listar(this.busqueda.trim()).subscribe({
       next: (l) => {
         this.libros.set(l);

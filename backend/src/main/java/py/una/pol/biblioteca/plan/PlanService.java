@@ -11,14 +11,18 @@ import py.una.pol.biblioteca.suscripcion.SuscripcionRepository;
 
 import java.util.List;
 
+/** Lógica de negocio de los planes de membresía (nombre único; no se borra un plan que ya se usó). */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PlanService {
 
+    /** Acceso a la tabla plan. */
     private final PlanRepository planRepository;
+    /** Para saber si el plan fue usado en alguna suscripción (impide eliminarlo). */
     private final SuscripcionRepository suscripcionRepository;
 
+    /** Lista planes; si soloActivos es true, solo los que se pueden contratar. */
     public List<PlanResponse> listar(boolean soloActivos) {
         List<Plan> planes = soloActivos
                 ? planRepository.findByActivoTrueOrderByNombreAsc()
@@ -26,14 +30,17 @@ public class PlanService {
         return planes.stream().map(PlanResponse::de).toList();
     }
 
+    /** Un plan por id, como DTO. */
     public PlanResponse obtener(Long id) {
         return PlanResponse.de(buscar(id));
     }
 
+    /** Devuelve la entidad o lanza 404. Público porque lo usa SuscripcionService. */
     public Plan buscar(Long id) {
         return planRepository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("Plan", id));
     }
 
+    /** Crea un plan activo. 409 si el nombre ya existe. */
     @Transactional
     public PlanResponse crear(PlanRequest req) {
         if (planRepository.existsByNombreIgnoreCase(req.nombre())) {
@@ -69,6 +76,7 @@ public class PlanService {
         planRepository.delete(p);
     }
 
+    /** Copia los datos del request a la entidad. */
     private void copiar(PlanRequest req, Plan p) {
         p.setNombre(req.nombre().trim());
         p.setPrecioMensual(req.precioMensual());

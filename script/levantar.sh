@@ -13,9 +13,10 @@
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 
-LEVANTAR_BACKEND=true
-LEVANTAR_FRONTEND=true
-SEGUIR_LOGS=false
+# Opciones (según los argumentos):
+LEVANTAR_BACKEND=true    # --frontend lo pone en false
+LEVANTAR_FRONTEND=true   # --backend lo pone en false
+SEGUIR_LOGS=false        # --logs: al final queda mostrando los logs en vivo
 
 for arg in "$@"; do
   case "$arg" in
@@ -34,6 +35,8 @@ mkdir -p "$LOGS_DIR" "$PIDS_DIR"
 set -m
 
 # Espera hasta que el puerto esté escuchando. Si el proceso muere antes, muestra el final del log.
+#   $1 nombre (backend/frontend)  $2 puerto  $3 PID del proceso  $4 archivo de log  $5 segundos máximos
+# Devuelve error si el proceso muere antes (kill -0 solo comprueba si sigue vivo) o si se agota el tiempo.
 esperar_puerto() {
   local nombre="$1" puerto="$2" pid="$3" log="$4" segundos="$5"
   printf '   Esperando a %s en el puerto %s' "$nombre" "$puerto"
@@ -71,8 +74,10 @@ if $LEVANTAR_BACKEND; then
     export SERVER_TOMCAT_ACCESSLOG_PATTERN='%{yyyy-MM-dd HH:mm:ss}t %a "%r" %s %b bytes %{ms}T ms'
 
     info "Levantando backend (los logs van a logs/backend.log)..."
-    : > "$LOG_BACKEND"
+    : > "$LOG_BACKEND"   # vacía el log anterior
     (cd "$BACKEND_DIR" && PORT="$BACKEND_PORT" exec nohup "$MVN" spring-boot:run) </dev/null >"$LOG_BACKEND" 2>&1 &
+    # nohup + & : corre en segundo plano y sigue vivo aunque se cierre la terminal.
+    # $! es el PID del último proceso lanzado; se guarda para que detener.sh pueda matarlo.
     echo $! > "$PIDS_DIR/backend.pid"
     esperar_puerto backend "$BACKEND_PORT" "$!" "$LOG_BACKEND" 180
     ok "Backend:    http://localhost:$BACKEND_PORT/api"
@@ -91,7 +96,7 @@ if $LEVANTAR_FRONTEND; then
       (cd "$FRONTEND_DIR" && npm install --no-audit --no-fund)
     fi
     info "Levantando frontend (los logs van a logs/frontend.log)..."
-    : > "$LOG_FRONTEND"
+    : > "$LOG_FRONTEND"   # vacía el log anterior
     (cd "$FRONTEND_DIR" && unset PORT && NG_CLI_ANALYTICS=false exec nohup npm start -- --port "$FRONTEND_PORT") \
       </dev/null >"$LOG_FRONTEND" 2>&1 &
     echo $! > "$PIDS_DIR/frontend.pid"

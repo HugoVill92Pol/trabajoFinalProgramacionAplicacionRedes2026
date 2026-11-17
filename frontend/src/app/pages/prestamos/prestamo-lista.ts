@@ -7,6 +7,10 @@ import { Prestamo } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 import { EtiquetaPipe } from '../../shared/etiquetas';
 
+/**
+ * Lista de préstamos con pestañas de filtro (ruta /prestamos). Por defecto muestra los activos.
+ * Desde aquí se registran las devoluciones (normal o "volvió dañado"); el backend calcula la multa.
+ */
 @Component({
   selector: 'app-prestamo-lista',
   imports: [RouterLink, EstadoCarga, EtiquetaPipe, CurrencyPipe],
@@ -70,11 +74,13 @@ import { EtiquetaPipe } from '../../shared/etiquetas';
   `,
 })
 export class PrestamoLista implements OnInit {
+  /** Servicio que llama a la API de préstamos. */
   private readonly prestamoService = inject(PrestamoService);
 
   /** Parámetro ?filtro= de la URL (por ejemplo desde el panel). */
   readonly filtro = input<FiltroPrestamo>('');
 
+  /** Pestañas de filtro: valor que se envía a la API y texto que se muestra. */
   protected readonly filtros: { valor: FiltroPrestamo; texto: string }[] = [
     { valor: 'ACTIVO', texto: 'Activos' },
     { valor: 'VENCIDO', texto: 'Vencidos' },
@@ -82,19 +88,28 @@ export class PrestamoLista implements OnInit {
     { valor: '', texto: 'Todos' },
   ];
 
+  /** Pestaña seleccionada. */
   protected readonly filtroActual = signal<FiltroPrestamo>('ACTIVO');
+  /** Préstamos que se muestran en la tabla. */
   protected readonly prestamos = signal<Prestamo[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se ejecuta una acción en el servidor (evita doble clic). */
   protected readonly procesando = signal(false);
+  /** Mensaje de éxito para mostrar al usuario, o null. */
   protected readonly mensaje = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
-    this.filtroActual.set(this.filtro() || 'ACTIVO');
+    this.filtroActual.set(this.filtro() || 'ACTIVO'); // si la URL no trae filtro, se usa ACTIVO
     this.cargar();
   }
 
+  /** Se ejecuta al hacer clic en una pestaña: cambia el filtro y recarga la lista. */
   protected cambiarFiltro(f: FiltroPrestamo): void {
     this.filtroActual.set(f);
     this.mensaje.set(null);
@@ -102,6 +117,7 @@ export class PrestamoLista implements OnInit {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   private cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
@@ -117,6 +133,12 @@ export class PrestamoLista implements OnInit {
     });
   }
 
+  /**
+   * Registra la devolución de un préstamo (previa confirmación) y muestra la multa si la hubo.
+   *
+   * @param p      préstamo a devolver.
+   * @param danado true si el ejemplar volvió dañado (el backend lo marca como DANADO).
+   */
   protected devolver(p: Prestamo, danado: boolean): void {
     const texto = danado ? '¿Registrar la devolución indicando que el ejemplar volvió DAÑADO?' : '¿Registrar la devolución?';
     if (!confirm(texto)) return;
@@ -125,6 +147,8 @@ export class PrestamoLista implements OnInit {
     this.errorAccion.set(null);
     this.prestamoService.devolver(p.id, danado).subscribe({
       next: (r) => {
+        // r: el préstamo ya devuelto, con la multa y los días de retraso calculados por el backend.
+        // toLocaleString('es-PY') formatea el número con separador de miles paraguayo.
         this.mensaje.set(r.multa > 0
           ? `Devolución registrada con ${r.diasRetraso} día(s) de retraso. Multa: Gs. ${r.multa.toLocaleString('es-PY')}.`
           : 'Devolución registrada sin multa.');

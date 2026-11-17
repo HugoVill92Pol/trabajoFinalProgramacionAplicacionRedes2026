@@ -17,6 +17,10 @@ import java.time.LocalDateTime;
 /**
  * Los errores 401 y 403 ocurren en los filtros de Spring Security, antes de llegar a los controladores,
  * por eso no los atrapa GlobalExceptionHandler. Esta clase escribe esas respuestas con el mismo formato JSON.
+ *
+ * Implementa dos interfaces de Spring Security:
+ *  - AuthenticationEntryPoint: se invoca cuando la petición no está autenticada (401).
+ *  - AccessDeniedHandler: se invoca cuando está autenticada pero sin permiso (403).
  */
 @Component
 public class ErroresSeguridadHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
@@ -35,6 +39,14 @@ public class ErroresSeguridadHandler implements AuthenticationEntryPoint, Access
         escribir(res, req, HttpStatus.FORBIDDEN, "No tiene permiso para acceder a este recurso");
     }
 
+    /**
+     * Escribe a mano la respuesta HTTP con el JSON de error (mismo formato que ApiError).
+     *
+     * @param res     respuesta HTTP donde se escribe.
+     * @param req     petición, para obtener la ruta.
+     * @param estado  401 o 403.
+     * @param mensaje texto para el usuario.
+     */
     private void escribir(HttpServletResponse res, HttpServletRequest req, HttpStatus estado, String mensaje)
             throws IOException {
         res.setStatus(estado.value());

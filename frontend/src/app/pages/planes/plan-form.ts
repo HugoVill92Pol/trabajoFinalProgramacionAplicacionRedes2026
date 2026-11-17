@@ -5,6 +5,7 @@ import { PlanService } from '../../core/api.services';
 import { mensajeError, mensajeValidacion } from '../../core/errores';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/** Formulario de plan (rutas /planes/nuevo y /planes/:id/editar). Con :id hace PUT; sin :id, POST. */
 @Component({
   selector: 'app-plan-form',
   imports: [ReactiveFormsModule, RouterLink, EstadoCarga],
@@ -61,33 +62,43 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class PlanForm implements OnInit {
+  /** Fábrica de formularios reactivos (los campos no aceptan null). */
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Servicio que llama a la API de planes. */
   private readonly planService = inject(PlanService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (llega solo gracias a withComponentInputBinding). Vacío = modo "nuevo"; con valor = modo "editar". */
   readonly id = input<string>();
 
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(false);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se envía el formulario (deshabilita el botón Guardar). */
   protected readonly guardando = signal(false);
+  /** Mensaje de error al guardar (ej. validación o regla de negocio del backend), o null. */
   protected readonly errorGuardar = signal<string | null>(null);
 
+  /** Formulario reactivo: cada clave es un campo con [valor inicial, validadores]. */
   protected readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(50)]],
     precioMensual: this.fb.control<number | null>(null, [Validators.required, Validators.min(1)]),
     maxLibros: this.fb.control<number | null>(2, [Validators.required, Validators.min(1)]),
     diasPrestamo: this.fb.control<number | null>(7, [Validators.required, Validators.min(1)]),
     multaPorDia: this.fb.control<number | null>(0, [Validators.required, Validators.min(0)]),
-    activo: [true],
+    activo: [true], // checkbox; solo se usa al editar
   });
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     const id = this.id();
     if (id) {
       this.cargando.set(true);
       this.planService.obtener(+id).subscribe({
         next: (p) => {
-          this.form.patchValue(p);
+          this.form.patchValue(p); // copia al formulario los campos con el mismo nombre
           this.cargando.set(false);
         },
         error: (err) => {
@@ -98,10 +109,12 @@ export class PlanForm implements OnInit {
     }
   }
 
+  /** Mensaje de validación del campo indicado, para mostrar debajo del input. */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Valida y envía: PUT si se edita, POST si es nuevo. Al terminar vuelve a la lista de planes. */
   protected guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

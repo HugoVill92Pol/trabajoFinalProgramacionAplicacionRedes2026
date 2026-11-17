@@ -6,6 +6,11 @@ import { mensajeError, mensajeValidacion } from '../../core/errores';
 import { EstadoCarga } from '../../shared/estado-carga';
 
 /** Alta y edición de libro (si la ruta tiene :id, es edición). */
+/**
+ * Formulario de libro (rutas /libros/nuevo y /libros/:id/editar).
+ * El mismo componente sirve para crear y editar: si la URL trae :id, carga el libro y hace PUT; si no, hace POST.
+ * Las validaciones del formulario repiten las del backend (LibroRequest) para avisar antes de enviar.
+ */
 @Component({
   selector: 'app-libro-form',
   imports: [ReactiveFormsModule, RouterLink, EstadoCarga],
@@ -88,23 +93,32 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class LibroForm implements OnInit {
+  /** Fábrica de formularios reactivos (los campos no aceptan null). */
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Servicio que llama a la API de libros. */
   private readonly libroService = inject(LibroService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
-  /** Parámetro :id de la ruta (vacío en el alta). */
+  /** Parámetro :id de la ruta (vacío en el alta). Llega solo gracias a withComponentInputBinding. */
   readonly id = input<string>();
 
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(false);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se envía el formulario (deshabilita el botón Guardar). */
   protected readonly guardando = signal(false);
+  /** Mensaje de error al guardar (ej. validación o regla de negocio del backend), o null. */
   protected readonly errorGuardar = signal<string | null>(null);
 
+  /** Formulario reactivo: cada clave es un campo con [valor inicial, validadores]. */
   protected readonly form = this.fb.group({
     isbn: ['', [Validators.required, Validators.pattern(/^[0-9Xx-]{10,17}$/)]],
     titulo: ['', [Validators.required, Validators.maxLength(200)]],
     autor: ['', [Validators.required, Validators.maxLength(150)]],
     editorial: [''],
+    // fb.control<number | null>: campos numéricos que pueden empezar vacíos (null).
     anioPublicacion: this.fb.control<number | null>(null, [Validators.min(1000), Validators.max(2100)]),
     genero: [''],
     idioma: [''],
@@ -115,12 +129,15 @@ export class LibroForm implements OnInit {
     stockMinimo: this.fb.control<number | null>(1, [Validators.required, Validators.min(0)]),
   });
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     const id = this.id();
-    if (id) {
+    if (id) { // modo edición: traer el libro y rellenar el formulario
       this.cargando.set(true);
       this.libroService.obtener(+id).subscribe({
         next: (l) => {
+          // patchValue copia al formulario los campos que coinciden por nombre.
+          // "...l" = todos los campos del libro; los opcionales null se pasan a '' para los inputs de texto.
           this.form.patchValue({ ...l, editorial: l.editorial ?? '', genero: l.genero ?? '', idioma: l.idioma ?? '' });
           this.cargando.set(false);
         },
@@ -132,10 +149,12 @@ export class LibroForm implements OnInit {
     }
   }
 
+  /** Mensaje de validación del campo indicado, para mostrar debajo del input. */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Valida y envía el formulario: PUT si se está editando, POST si es nuevo. Al terminar va al detalle del libro. */
   protected guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -143,8 +162,10 @@ export class LibroForm implements OnInit {
     }
     this.guardando.set(true);
     this.errorGuardar.set(null);
+    // datos: valores del formulario. "as never" evita que TypeScript se queje porque los números pueden ser null.
     const datos = this.form.getRawValue() as never;
     const id = this.id();
+    // peticion: el Observable a ejecutar según el modo (todavía no se envía hasta el subscribe).
     const peticion = id ? this.libroService.actualizar(+id, datos) : this.libroService.crear(datos);
     peticion.subscribe({
       next: (l) => this.router.navigate(['/libros', l.id]),

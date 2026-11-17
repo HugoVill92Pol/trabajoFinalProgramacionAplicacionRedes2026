@@ -6,6 +6,10 @@ import { mensajeError } from '../../core/errores';
 import { Lector } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/**
+ * Lista de lectores con buscador (ruta /lectores). Muestra número de socio, si tiene suscripción
+ * vigente y cuántos préstamos activos tiene.
+ */
 @Component({
   selector: 'app-lector-lista',
   imports: [RouterLink, FormsModule, EstadoCarga],
@@ -55,20 +59,28 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class LectorLista implements OnInit {
+  /** Servicio que llama a la API de lectores. */
   private readonly lectorService = inject(LectorService);
 
+  /** Texto escrito en el buscador (enlazado al input con [(ngModel)]). */
   protected busqueda = '';
+  /** Lectores que se muestran en la tabla. */
   protected readonly lectores = signal<Lector[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   protected cargar(): void {
     this.cargando.set(true);
     this.error.set(null);
+    // Si busqueda está vacía, el backend devuelve todos.
     this.lectorService.listar(this.busqueda.trim()).subscribe({
       next: (l) => {
         this.lectores.set(l);

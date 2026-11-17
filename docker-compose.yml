@@ -3,16 +3,19 @@
 # Crea la base "biblioteca" con usuario/contraseña "biblioteca". Las tablas las crea Flyway al iniciar el backend.
 services:
   postgres:
-    image: postgres:18
-    container_name: biblioteca-db
+    image: postgres:18              # imagen oficial de PostgreSQL versión 18
+    container_name: biblioteca-db   # nombre fijo, lo usa script/db.sh --docker
+    # Variables que la imagen usa al crear la base por primera vez.
     environment:
       POSTGRES_DB: biblioteca
       POSTGRES_USER: biblioteca
       POSTGRES_PASSWORD: biblioteca
     ports:
-      - "5432:5432"
+      - "5432:5432"                 # puerto de la máquina : puerto del contenedor
+    # Volumen con nombre: los datos sobreviven aunque se borre el contenedor.
     volumes:
       - biblioteca-datos:/var/lib/postgresql
+    # Docker consulta cada 5 s si la base acepta conexiones, para marcar el contenedor como "healthy".
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U biblioteca -d biblioteca"]
       interval: 5s

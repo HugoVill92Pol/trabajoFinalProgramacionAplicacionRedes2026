@@ -12,6 +12,12 @@ import { EstadoCarga } from '../../shared/estado-carga';
  * del código de barras o elegir un libro y uno de sus ejemplares disponibles).
  * Las reglas (suscripción vigente, máximo de libros, etc.) las valida la API.
  */
+/**
+ * Registro de un préstamo nuevo (ruta /prestamos/nuevo, opcionalmente ?lector=ID).
+ * Se elige el lector (solo los activos con suscripción vigente) y el ejemplar: se puede escribir
+ * el código directamente o elegir un libro para ver sus copias disponibles.
+ * Las reglas finales (máximo de libros, préstamos vencidos, etc.) las valida el backend.
+ */
 @Component({
   selector: 'app-prestamo-nuevo',
   imports: [ReactiveFormsModule, RouterLink, EstadoCarga],
@@ -72,34 +78,50 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class PrestamoNuevo implements OnInit {
+  /** Fábrica de formularios reactivos (los campos no aceptan null). */
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Servicio que llama a la API de lectores. */
   private readonly lectorService = inject(LectorService);
+  /** Servicio que llama a la API de libros. */
   private readonly libroService = inject(LibroService);
+  /** Servicio que llama a la API de préstamos. */
   private readonly prestamoService = inject(PrestamoService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
   /** Parámetro ?lector= para venir preseleccionado desde el detalle del lector. */
   readonly lector = input<string>();
 
+  /** Lectores que pueden pedir préstamos (activos y con suscripción vigente), para el select. */
   protected readonly lectores = signal<Lector[]>([]);
+  /** Todos los libros (uso interno; la plantilla usa librosConStock). */
   private readonly libros = signal<Libro[]>([]);
+  /** Solo los libros con al menos una copia disponible. Se recalcula solo cuando cambia libros. */
   protected readonly librosConStock = computed(() => this.libros().filter((l) => l.stockDisponible > 0));
+  /** Copias DISPONIBLES del libro elegido, para ayudar a elegir el código. */
   protected readonly disponibles = signal<Ejemplar[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se envía el formulario (deshabilita el botón Guardar). */
   protected readonly guardando = signal(false);
+  /** Mensaje de error al guardar (ej. validación o regla de negocio del backend), o null. */
   protected readonly errorGuardar = signal<string | null>(null);
 
+  /** Formulario reactivo: cada clave es un campo con [valor inicial, validadores]. */
   protected readonly form = this.fb.group({
     lectorId: this.fb.control<number | null>(null, Validators.required),
     ejemplarCodigo: ['', Validators.required],
   });
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     forkJoin({ lectores: this.lectorService.listar(), libros: this.libroService.listar() }).subscribe({
       next: ({ lectores, libros }) => {
         this.lectores.set(lectores.filter((l) => l.activo && l.suscripcionVigente));
         this.libros.set(libros);
+        // Si se llegó con ?lector=ID (ej. desde el detalle del lector), se preselecciona en el select.
         const preseleccionado = this.lector();
         if (preseleccionado) {
           this.form.controls.lectorId.setValue(+preseleccionado);
@@ -113,6 +135,7 @@ export class PrestamoNuevo implements OnInit {
     });
   }
 
+  /** Al elegir un libro en el select, trae sus ejemplares y deja solo los DISPONIBLES. */
   protected elegirLibro(libroId: string): void {
     this.disponibles.set([]);
     if (!libroId) return;
@@ -122,10 +145,12 @@ export class PrestamoNuevo implements OnInit {
     });
   }
 
+  /** Mensaje de validación del campo indicado, para mostrar debajo del input. */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Valida y registra el préstamo; si sale bien avisa la fecha de devolución y vuelve a la lista. */
   protected registrar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -134,6 +159,7 @@ export class PrestamoNuevo implements OnInit {
     this.guardando.set(true);
     this.errorGuardar.set(null);
     const { lectorId, ejemplarCodigo } = this.form.getRawValue();
+    // "lectorId!": el ! le dice a TypeScript que no es null (ya lo garantizó Validators.required).
     this.prestamoService.registrar(lectorId!, ejemplarCodigo.trim()).subscribe({
       next: (p) => {
         alert(`Préstamo registrado. Devolver hasta el ${p.fechaDevolucionPrevista}.`);

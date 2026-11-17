@@ -8,12 +8,20 @@ import { Rol } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 import { EtiquetaPipe } from '../../shared/etiquetas';
 
-/** Validador: al menos un rol marcado. */
+/**
+ * Validador personalizado: al menos un rol marcado.
+ * Recibe el grupo de checkboxes; devuelve null si es válido o un objeto de error ({ sinRoles: true }) si no.
+ */
 function alMenosUnRol(control: AbstractControl): ValidationErrors | null {
-  const valor = control.value as Record<string, boolean>;
+  const valor = control.value as Record<string, boolean>; // ej { ADMINISTRADOR: true, GESTOR_INVENTARIO: false }
   return Object.values(valor).some((v) => v) ? null : { sinRoles: true };
 }
 
+/**
+ * Formulario de usuario del sistema (rutas /usuarios/nuevo y /usuarios/:id/editar). Solo administrador.
+ * Los roles se eligen con checkboxes generados dinámicamente a partir de GET /api/roles.
+ * Al editar: el nombre de usuario no se cambia y la contraseña es opcional (vacía = no se modifica).
+ */
 @Component({
   selector: 'app-usuario-form',
   imports: [ReactiveFormsModule, RouterLink, EstadoCarga, EtiquetaPipe],
@@ -87,20 +95,35 @@ function alMenosUnRol(control: AbstractControl): ValidationErrors | null {
   `,
 })
 export class UsuarioForm implements OnInit {
+  /** Fábrica de formularios reactivos (los campos no aceptan null). */
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Servicio que llama a la API de usuarios y roles. */
   private readonly usuarioService = inject(UsuarioService);
+  /** Servicio de sesión: usuario logueado y sus roles. */
   private readonly auth = inject(AuthService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (llega solo gracias a withComponentInputBinding). Vacío = modo "nuevo"; con valor = modo "editar". */
   readonly id = input<string>();
 
+  /** Roles disponibles (uno por checkbox). */
   protected readonly roles = signal<Rol[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se envía el formulario (deshabilita el botón Guardar). */
   protected readonly guardando = signal(false);
+  /** Mensaje de error al guardar (ej. validación o regla de negocio del backend), o null. */
   protected readonly errorGuardar = signal<string | null>(null);
+  /**
+   * true si se está editando el propio usuario logueado. La plantilla lo usa para bloquear
+   * roles y "activo" (el backend tampoco permite cambiarse los roles ni desactivarse).
+   */
   protected readonly esUnoMismo = computed(() => !!this.id() && +this.id()! === this.auth.usuario()?.id);
 
+  /** Formulario reactivo: cada clave es un campo con [valor inicial, validadores]. */
   protected readonly form = this.fb.group({
     nombreUsuario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50)]],
     contrasena: ['', [Validators.minLength(6), Validators.maxLength(72)]],
@@ -108,9 +131,11 @@ export class UsuarioForm implements OnInit {
     apellido: ['', [Validators.required, Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(120)]],
     activo: [true],
+    // roles: sub-formulario { NOMBRE_ROL: true/false }; arranca vacío y se llena al llegar los roles.
     roles: this.fb.group<Record<string, boolean>>({}, { validators: alMenosUnRol }),
   });
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     const id = this.id();
     if (!id) {
@@ -138,6 +163,7 @@ export class UsuarioForm implements OnInit {
     });
   }
 
+  /** Trae el usuario a editar, rellena el formulario y marca los checkboxes de sus roles. */
   private cargarUsuario(id: number): void {
     this.usuarioService.obtener(id).subscribe({
       next: (u) => {
@@ -152,10 +178,12 @@ export class UsuarioForm implements OnInit {
     });
   }
 
+  /** Mensaje de validación del campo indicado, para mostrar debajo del input. */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Valida y envía: PUT si se edita, POST si es nuevo. Al terminar vuelve a la lista de usuarios. */
   protected guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -164,10 +192,12 @@ export class UsuarioForm implements OnInit {
     this.guardando.set(true);
     this.errorGuardar.set(null);
     const v = this.form.getRawValue();
+    // roles: convierte { ADMINISTRADOR: true, GESTOR_INVENTARIO: false } en ["ADMINISTRADOR"].
     const roles = Object.entries(v.roles).filter(([, marcado]) => marcado).map(([nombre]) => nombre);
     const id = this.id();
     const peticion = id
       ? this.usuarioService.actualizar(+id, {
+          // contraseña vacía -> null: el backend entiende "no cambiar la contraseña".
           contrasena: v.contrasena || null, nombre: v.nombre, apellido: v.apellido, email: v.email, activo: v.activo, roles,
         })
       : this.usuarioService.crear({

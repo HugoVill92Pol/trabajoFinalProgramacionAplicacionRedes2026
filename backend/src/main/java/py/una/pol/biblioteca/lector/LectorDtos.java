@@ -7,13 +7,19 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 
+/** DTOs (JSON de entrada/salida) de lectores. */
 public final class LectorDtos {
 
+    /** Constructor privado: la clase solo agrupa records. */
     private LectorDtos() {
     }
 
     /**
      * Alta y modificación de lector. {@code activo} solo se usa al modificar (en el alta siempre queda activo).
+     *
+     * @param documento obligatorio; letras, números, puntos o guiones (hasta 20).
+     * @param email     opcional, pero si viene debe tener formato válido.
+     * @param telefono  opcional.
      */
     public record LectorRequest(
             @NotBlank @Size(max = 80) String nombre,
@@ -28,6 +34,10 @@ public final class LectorDtos {
     /**
      * Respuesta con los datos del lector y un resumen de su situación actual
      * (si tiene suscripción vigente y cuántos préstamos activos tiene).
+     *
+     * @param numeroSocio        número generado por el sistema (ej "S-1000").
+     * @param suscripcionVigente true si hoy tiene una suscripción activa y no vencida (puede pedir préstamos).
+     * @param prestamosActivos   préstamos sin devolver.
      */
     public record LectorResponse(
             Long id,

@@ -6,6 +6,7 @@ import { mensajeError } from '../../core/errores';
 import { Plan } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/** Lista de planes de membresía (ruta /planes), con acciones de editar y eliminar. */
 @Component({
   selector: 'app-plan-lista',
   imports: [RouterLink, EstadoCarga, CurrencyPipe],
@@ -49,17 +50,24 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class PlanLista implements OnInit {
+  /** Servicio que llama a la API de planes. */
   private readonly planService = inject(PlanService);
 
+  /** Planes (activos e inactivos) que se muestran en la tabla. */
   protected readonly planes = signal<Plan[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   private cargar(): void {
     this.planService.listar().subscribe({
       next: (p) => {
@@ -73,6 +81,7 @@ export class PlanLista implements OnInit {
     });
   }
 
+  /** Elimina el plan (previa confirmación) y recarga la lista. El backend lo rechaza si ya tiene suscripciones. */
   protected eliminar(p: Plan): void {
     if (!confirm(`¿Eliminar el plan ${p.nombre}?`)) return;
     this.errorAccion.set(null);

@@ -1,5 +1,10 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
+/**
+ * Diccionario código -> texto en castellano para mostrar en pantalla.
+ * Incluye estados de ejemplar, motivos de no ubicación, roles, estados de suscripción/préstamo y medios de pago.
+ * Record<string, string> = objeto cuyas claves y valores son strings.
+ */
 const TEXTOS: Record<string, string> = {
   PENDIENTE_UBICACION: 'Pendiente de ubicación',
   DISPONIBLE: 'Disponible',
@@ -22,15 +27,22 @@ const TEXTOS: Record<string, string> = {
   TRANSFERENCIA: 'Transferencia',
 };
 
-/** Convierte los códigos de la API (ej.: PENDIENTE_UBICACION) en texto legible. */
+/**
+ * Convierte los códigos de la API (ej.: PENDIENTE_UBICACION) en texto legible.
+ * Un "pipe" transforma un valor dentro de la plantilla: {{ ejemplar.estado | etiqueta }}.
+ */
 @Pipe({ name: 'etiqueta' })
 export class EtiquetaPipe implements PipeTransform {
+  /** Devuelve el texto del diccionario; si el código no está, devuelve el código tal cual; si es vacío, ''. */
   transform(valor: string | null | undefined): string {
     return valor ? (TEXTOS[valor] ?? valor) : '';
   }
 }
 
-/** Clase de color de Bootstrap para el estado de un ejemplar. */
+/**
+ * Clase de color de Bootstrap para el estado de un ejemplar (se usa en los "badges").
+ * Verde = disponible, azul = prestado, amarillo = dañado, celeste = pendiente, gris = retirado u otro.
+ */
 export function colorEstadoEjemplar(estado: string): string {
   switch (estado) {
     case 'DISPONIBLE':

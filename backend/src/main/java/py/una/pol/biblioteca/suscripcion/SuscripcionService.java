@@ -19,20 +19,30 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Lógica de negocio de suscripciones y pagos: alta (con primer pago), renovación por pago,
+ * cancelación y consulta de la suscripción vigente de un lector.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SuscripcionService {
 
+    /** Acceso a la tabla suscripcion. */
     private final SuscripcionRepository suscripcionRepository;
+    /** Acceso a la tabla pago. */
     private final PagoRepository pagoRepository;
+    /** Para buscar el lector que se suscribe. */
     private final LectorRepository lectorRepository;
+    /** Para buscar el plan elegido. */
     private final PlanService planService;
 
+    /** Una suscripción por id, con sus pagos. */
     public SuscripcionResponse obtener(Long id) {
         return aResponse(buscar(id));
     }
 
+    /** Historial de suscripciones de un lector. */
     public List<SuscripcionResponse> listarPorLector(Long lectorId) {
         return suscripcionRepository.findByLectorIdOrderByFechaInicioDescIdDesc(lectorId).stream()
                 .map(this::aResponse).toList();
@@ -41,6 +51,7 @@ public class SuscripcionService {
     /** La suscripción del lector que le permite tomar préstamos hoy, si la tiene. */
     public Optional<Suscripcion> vigenteDe(Long lectorId) {
         LocalDate hoy = LocalDate.now();
+        // Busca la ACTIVA y la descarta (Optional vacío) si ya venció.
         return suscripcionRepository.findByLectorIdAndEstado(lectorId, EstadoSuscripcion.ACTIVA)
                 .filter(s -> s.estaVigente(hoy));
     }
@@ -72,7 +83,7 @@ public class SuscripcionService {
         s.setFechaInicio(hoy);
         s.setFechaVencimiento(hoy.plusMonths(req.meses()));
         s.setEstado(EstadoSuscripcion.ACTIVA);
-        suscripcionRepository.save(s);
+        suscripcionRepository.save(s); // primero se guarda para que tenga id antes de asociarle el pago
 
         guardarPago(s, req.meses(), req.medioPago(), hoy);
         return aResponse(s);
@@ -89,11 +100,13 @@ public class SuscripcionService {
             throw new ReglaNegocioException("La suscripción está cancelada y no admite pagos");
         }
         LocalDate hoy = LocalDate.now();
+        // base: desde dónde se suman los meses nuevos.
         LocalDate base = s.getFechaVencimiento().isBefore(hoy) ? hoy : s.getFechaVencimiento();
         s.setFechaVencimiento(base.plusMonths(req.meses()));
         return PagoResponse.de(guardarPago(s, req.meses(), req.medioPago(), hoy));
     }
 
+    /** Cancela una suscripción (deja de estar vigente). 409 si ya estaba cancelada. */
     @Transactional
     public SuscripcionResponse cancelar(Long suscripcionId) {
         Suscripcion s = buscar(suscripcionId);
@@ -104,6 +117,14 @@ public class SuscripcionService {
         return aResponse(s);
     }
 
+    /**
+     * Crea y guarda un pago. El monto lo calcula el sistema: precio mensual del plan × meses.
+     *
+     * @param s     suscripción a la que se imputa.
+     * @param meses meses pagados.
+     * @param medio forma de pago.
+     * @param hoy   fecha del pago.
+     */
     private Pago guardarPago(Suscripcion s, int meses, MedioPago medio, LocalDate hoy) {
         Pago p = new Pago();
         p.setSuscripcion(s);
@@ -114,11 +135,13 @@ public class SuscripcionService {
         return pagoRepository.save(p);
     }
 
+    /** Busca la entidad o lanza 404. */
     private Suscripcion buscar(Long id) {
         return suscripcionRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Suscripción", id));
     }
 
+    /** Arma el DTO con los pagos y el indicador "vigente" calculado a hoy. */
     private SuscripcionResponse aResponse(Suscripcion s) {
         List<PagoResponse> pagos = pagoRepository.findBySuscripcionIdOrderByFechaPagoDescIdDesc(s.getId())
                 .stream().map(PagoResponse::de).toList();

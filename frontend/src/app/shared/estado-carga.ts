@@ -19,6 +19,8 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class EstadoCarga {
+  /** Entrada del componente: true mientras se espera la respuesta del servidor (muestra el spinner). */
   readonly cargando = input(false);
+  /** Entrada del componente: mensaje de error a mostrar en rojo, o null si no hay error. */
   readonly error = input<string | null>(null);
 }

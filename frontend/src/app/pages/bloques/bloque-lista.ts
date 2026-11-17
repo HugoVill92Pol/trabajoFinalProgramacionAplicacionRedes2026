@@ -5,6 +5,7 @@ import { mensajeError } from '../../core/errores';
 import { Bloque } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/** Lista de bloques con su rango CDD y ocupación (ruta /bloques). Solo inventario. */
 @Component({
   selector: 'app-bloque-lista',
   imports: [RouterLink, EstadoCarga],
@@ -47,12 +48,17 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class BloqueLista implements OnInit {
+  /** Servicio que llama a la API de bloques. */
   private readonly bloqueService = inject(BloqueService);
 
+  /** Bloques que se muestran en la tabla. */
   protected readonly bloques = signal<Bloque[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.bloqueService.listar().subscribe({
       next: (b) => {

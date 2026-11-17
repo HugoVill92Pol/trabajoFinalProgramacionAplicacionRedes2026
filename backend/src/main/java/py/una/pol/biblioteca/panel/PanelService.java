@@ -20,11 +20,24 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class PanelService {
 
+    /** Para contar préstamos activos y vencidos. */
     private final PrestamoRepository prestamoRepository;
+    /** Para contar suscripciones vigentes. */
     private final SuscripcionRepository suscripcionRepository;
+    /** Para contar ejemplares pendientes de ubicación. */
     private final EjemplarRepository ejemplarRepository;
+    /** Para obtener los libros bajo stock mínimo (ya con stock calculado). */
     private final LibroService libroService;
 
+    /**
+     * JSON del panel.
+     *
+     * @param prestamosActivos      préstamos sin devolver (incluye vencidos).
+     * @param prestamosVencidos     préstamos sin devolver con la fecha prevista pasada.
+     * @param suscripcionesVigentes suscripciones activas y no vencidas.
+     * @param ejemplaresPendientes  ejemplares que no se pudieron ubicar en un bloque.
+     * @param librosBajoStockMinimo libros con menos copias que su stock mínimo.
+     */
     public record PanelResponse(
             long prestamosActivos,
             long prestamosVencidos,
@@ -33,6 +46,7 @@ public class PanelService {
             List<LibroResponse> librosBajoStockMinimo) {
     }
 
+    /** Calcula todos los contadores a la fecha de hoy. */
     public PanelResponse resumen() {
         LocalDate hoy = LocalDate.now();
         return new PanelResponse(

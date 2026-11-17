@@ -12,7 +12,7 @@
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 
-MODO="${1:-llamadas}"
+MODO="${1:-llamadas}"   # primer argumento: qué log mostrar (por defecto "llamadas")
 mkdir -p "$LOGS_DIR"
 
 # Colorea cada línea del log de accesos según el código de estado HTTP.
@@ -29,16 +29,20 @@ colorear() {
   }'
 }
 
+# Filtra las líneas del log de accesos y deja pasar solo las de estado 4xx o 5xx.
 solo_errores() {
   awk '{ for (i = 1; i <= NF; i++) if ($i ~ /HTTP\/[0-9.]+"$/) { if ($(i+1) ~ /^[45]/) { print; fflush() } break } }'
 }
 
+# Muestra un aviso si el backend no está escuchando en su puerto (el log no va a avanzar).
 avisar_si_no_corre() {
   if ! puerto_en_uso "$BACKEND_PORT"; then
     aviso "El backend no está corriendo en el puerto $BACKEND_PORT. Levantalo con ./script/levantar.sh"
   fi
 }
 
+# tail -F: muestra las últimas líneas y sigue mostrando las nuevas a medida que se escriben
+# (la F mayúscula sigue funcionando aunque el archivo se recree). touch crea el archivo si no existe.
 case "$MODO" in
   llamadas|accesos)
     avisar_si_no_corre

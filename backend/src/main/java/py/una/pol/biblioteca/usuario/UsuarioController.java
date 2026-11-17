@@ -26,37 +26,47 @@ import py.una.pol.biblioteca.usuario.dto.UsuarioDtos.UsuarioResponse;
 import java.net.URI;
 import java.util.List;
 
-/** Gestión de usuarios del sistema. Solo para ADMINISTRADOR (ver SecurityConfig). */
+/**
+ * Gestión de usuarios del sistema. Solo para ADMINISTRADOR (ver SecurityConfig).
+ * El prefijo es "/api" (y no "/api/usuarios") porque también expone GET /api/roles.
+ */
 @Tag(name = "Usuarios", description = "Usuarios del personal y sus roles (solo administrador)")
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
 public class UsuarioController {
 
+    /** Lógica de usuarios. */
     private final UsuarioService usuarioService;
 
     @Operation(summary = "Listar usuarios")
+    // GET /api/usuarios
     @GetMapping("/usuarios")
     public List<UsuarioResponse> listar() {
         return usuarioService.listar();
     }
 
     @Operation(summary = "Ver un usuario")
+    // GET /api/usuarios/{id}
     @GetMapping("/usuarios/{id}")
     public UsuarioResponse obtener(@PathVariable Long id) {
         return usuarioService.obtener(id);
     }
 
     @Operation(summary = "Crear usuario")
+    // POST /api/usuarios — responde 201 Created + cabecera Location con la URL del nuevo usuario.
     @PostMapping("/usuarios")
     public ResponseEntity<UsuarioResponse> crear(@Valid @RequestBody UsuarioCrearRequest req) {
         UsuarioResponse creado = usuarioService.crear(req);
+        // ubicacion: URL del recurso creado, ej http://localhost:8080/api/usuarios/7
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(creado.id()).toUri();
         return ResponseEntity.created(ubicacion).body(creado);
     }
 
     @Operation(summary = "Modificar usuario (datos, roles, activo, contraseña opcional)")
+    // PUT /api/usuarios/{id} — @AuthenticationPrincipal Jwt: token del que hace la petición;
+    // jwt.getSubject() es su nombre de usuario, que el service usa para aplicar las reglas "sobre uno mismo".
     @PutMapping("/usuarios/{id}")
     public UsuarioResponse actualizar(@PathVariable Long id, @Valid @RequestBody UsuarioActualizarRequest req,
                                       @AuthenticationPrincipal Jwt jwt) {
@@ -64,6 +74,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Eliminar usuario")
+    // DELETE /api/usuarios/{id} — responde 204 sin cuerpo.
     @DeleteMapping("/usuarios/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
@@ -71,6 +82,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Listar los roles disponibles")
+    // GET /api/roles
     @GetMapping("/roles")
     public List<RolResponse> roles() {
         return usuarioService.listarRoles();

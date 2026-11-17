@@ -15,6 +15,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * Describe la API (título, versión) y declara el esquema de seguridad "bearer" (JWT),
+     * para que Swagger agregue la cabecera Authorization a las pruebas.
+     */
     @Bean
     public OpenAPI openAPI() {
         return new OpenAPI()

@@ -25,27 +25,46 @@ import py.una.pol.biblioteca.libro.LibroDtos.LibroResponse;
 
 import java.util.List;
 
+/**
+ * Endpoints REST de libros (/api/libros). El controller solo recibe la petición HTTP,
+ * valida el cuerpo y delega en el service; no contiene lógica de negocio.
+ *
+ *  - @Tag / @Operation: textos que aparecen en la documentación Swagger (/swagger-ui.html).
+ *  - @RestController: cada método devuelve un objeto que Spring convierte a JSON.
+ *  - @RequestMapping: prefijo común de todas las URLs de esta clase.
+ *  - @Valid: aplica las validaciones declaradas en el record del request (@NotBlank, @Size...);
+ *    si fallan, se responde 400 con el detalle por campo (ver GlobalExceptionHandler).
+ *  - Los permisos por rol NO están acá: se configuran en SecurityConfig.
+ */
 @Tag(name = "Libros")
 @RestController
 @RequestMapping("/api/libros")
 @RequiredArgsConstructor
 public class LibroController {
 
+    /** Lógica de libros. */
     private final LibroService libroService;
+    /** Lógica de ejemplares (para las sub-rutas /{id}/ejemplares). */
     private final EjemplarService ejemplarService;
 
+    /** GET /api/libros?q=texto — lista o busca libros. @RequestParam(required=false): q es opcional. */
     @Operation(summary = "Listar libros", description = "Búsqueda opcional por título, autor o ISBN con ?q=")
     @GetMapping
     public List<LibroResponse> listar(@RequestParam(required = false) String q) {
         return libroService.listar(q);
     }
 
+    /** GET /api/libros/{id} — @PathVariable toma el {id} de la URL. */
     @Operation(summary = "Ver un libro con su stock calculado")
     @GetMapping("/{id}")
     public LibroResponse obtener(@PathVariable Long id) {
         return libroService.obtener(id);
     }
 
+    /**
+     * POST /api/libros — crea un libro. Responde 201 Created con la cabecera Location
+     * apuntando a la URL del recurso nuevo (ej: /api/libros/15), como recomienda REST.
+     */
     @Operation(summary = "Crear libro")
     @PostMapping
     public ResponseEntity<LibroResponse> crear(@Valid @RequestBody LibroRequest req) {
@@ -54,12 +73,14 @@ public class LibroController {
                 .path("/{id}").buildAndExpand(creado.id()).toUri()).body(creado);
     }
 
+    /** PUT /api/libros/{id} — modifica un libro. */
     @Operation(summary = "Modificar libro")
     @PutMapping("/{id}")
     public LibroResponse actualizar(@PathVariable Long id, @Valid @RequestBody LibroRequest req) {
         return libroService.actualizar(id, req);
     }
 
+    /** DELETE /api/libros/{id} — responde 204 No Content (sin cuerpo) si se eliminó. */
     @Operation(summary = "Eliminar libro (solo si no tiene ejemplares)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -67,12 +88,14 @@ public class LibroController {
         libroService.eliminar(id);
     }
 
+    /** GET /api/libros/{id}/ejemplares — copias físicas del libro. */
     @Operation(summary = "Listar los ejemplares de un libro")
     @GetMapping("/{id}/ejemplares")
     public List<EjemplarResponse> ejemplares(@PathVariable Long id) {
         return ejemplarService.listarPorLibro(id);
     }
 
+    /** POST /api/libros/{id}/ejemplares — da de alta N copias; responde 201 con la lista creada. */
     @Operation(summary = "Registrar ejemplares del libro", description = "Cada ejemplar se ubica automáticamente si hay lugar; si no, queda pendiente")
     @PostMapping("/{id}/ejemplares")
     @ResponseStatus(HttpStatus.CREATED)

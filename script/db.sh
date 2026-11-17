@@ -16,15 +16,19 @@
 #   ./script/db.sh --reset         Borra la base y la crea de nuevo desde cero (pide confirmación)
 #   ./script/db.sh --reset -y      Igual, sin pedir confirmación
 #   ./script/db.sh --sin-migrar    Solo crea rol y base, sin aplicar migraciones
+# set -e: corta el script ante el primer error; -u: error si se usa una variable no definida;
+# -o pipefail: un "a | b" falla si falla cualquiera de los comandos, no solo el último.
 set -euo pipefail
-source "$(dirname "$0")/config.sh"
+source "$(dirname "$0")/config.sh"   # carga rutas, datos de conexión y funciones comunes
 
-USAR_DOCKER=false
-RESET=false
-CONFIRMADO=false
-MIGRAR=true
-CONTENEDOR="biblioteca-db"
+# Opciones (se cambian según los argumentos recibidos):
+USAR_DOCKER=false            # --docker: usar el PostgreSQL del contenedor
+RESET=false                  # --reset: borrar y recrear la base
+CONFIRMADO=false             # -y: no preguntar antes de borrar
+MIGRAR=true                  # --sin-migrar lo pone en false
+CONTENEDOR="biblioteca-db"   # nombre del contenedor definido en docker-compose.yml
 
+# Recorre los argumentos de la línea de comandos y activa cada opción.
 for arg in "$@"; do
   case "$arg" in
     --docker)     USAR_DOCKER=true ;;
@@ -89,6 +93,8 @@ if $RESET; then
     aviso "El backend parece estar corriendo en el puerto $BACKEND_PORT; sus conexiones se van a cortar."
   fi
   info "Borrando la base '$DB_NAME'..."
+  # format(... %I ...) arma el SQL con el nombre entre comillas seguras; \gexec ejecuta el resultado.
+  # WITH (FORCE) desconecta a quien esté usando la base antes de borrarla.
   psql_admin -v db="$DB_NAME" <<'SQL'
 SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', :'db') \gexec
 SQL
@@ -97,6 +103,8 @@ fi
 
 # --- 3. Crear rol y base si no existen ---
 info "Creando rol '$DB_USER' y base '$DB_NAME' (si no existen)..."
+# -v pasa variables a psql (:'usr', :'pwd', :'db'). Cada SELECT genera el CREATE solo si no existe (WHERE NOT EXISTS)
+# y \gexec lo ejecuta. Así el script se puede correr muchas veces sin error (es "idempotente").
 psql_admin -v usr="$DB_USER" -v pwd="$DB_PASSWORD" -v db="$DB_NAME" <<'SQL'
 SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'usr', :'pwd')
  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'usr') \gexec
@@ -111,19 +119,20 @@ if $MIGRAR; then
   info "Aplicando migraciones de Flyway..."
   # Classpath del backend (Flyway + driver de PostgreSQL), calculado por Maven y guardado en caché.
   CLASSPATH_FILE="$BACKEND_DIR/target/classpath-migracion.txt"
+  # Se recalcula si el archivo no existe/está vacío (-s) o si pom.xml es más nuevo (-nt) que el archivo.
   if [ ! -s "$CLASSPATH_FILE" ] || [ "$BACKEND_DIR/pom.xml" -nt "$CLASSPATH_FILE" ]; then
     mkdir -p "$BACKEND_DIR/target"
     (cd "$BACKEND_DIR" && "$MVN" -q dependency:build-classpath \
         -Dmdep.includeScope=runtime -Dmdep.outputFile="$CLASSPATH_FILE")
   fi
   # Programa Java de un solo archivo que llama a la API de Flyway (no arranca Spring Boot).
-  SALIDA_MIGRACION="$(mktemp)"
-  trap 'rm -f "$SALIDA_MIGRACION"' EXIT
-  set +e
+  SALIDA_MIGRACION="$(mktemp)"                 # archivo temporal con la salida, para analizar errores
+  trap 'rm -f "$SALIDA_MIGRACION"' EXIT        # borra el temporal al salir del script, pase lo que pase
+  set +e                                       # desactiva temporalmente "cortar ante error" para capturar el código
   java -cp "$(cat "$CLASSPATH_FILE")" "$SCRIPT_DIR/Migrar.java" \
       "$DB_URL" "$DB_USER" "$DB_PASSWORD" "$SQL_DIR" 2>&1 \
     | grep -v -E '^(SLF4J|WARNING: )' | tee "$SALIDA_MIGRACION"
-  estado_java=${PIPESTATUS[0]}
+  estado_java=${PIPESTATUS[0]}                 # código de salida de java (el primer comando del pipe)
   set -e
   if [ "$estado_java" -ne 0 ]; then
     error "Falló la carga de los scripts SQL (ver mensaje arriba)."

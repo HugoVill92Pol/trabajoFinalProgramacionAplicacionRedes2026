@@ -11,6 +11,10 @@ import { EstadoCarga } from '../../shared/estado-carga';
 import { colorEstadoEjemplar, EtiquetaPipe } from '../../shared/etiquetas';
 
 /** Detalle de un libro: datos, stock calculado y sus ejemplares (alta, marcar dañado, retirar). */
+/**
+ * Detalle de un libro (ruta /libros/:id): datos, stock y tabla de sus ejemplares.
+ * Inventario puede además registrar copias nuevas, marcar dañado, retirar ejemplares, editar o eliminar el libro.
+ */
 @Component({
   selector: 'app-libro-detalle',
   imports: [RouterLink, FormsModule, EstadoCarga, EtiquetaPipe],
@@ -107,30 +111,48 @@ import { colorEstadoEjemplar, EtiquetaPipe } from '../../shared/etiquetas';
   `,
 })
 export class LibroDetalle implements OnInit {
+  /** Servicio que llama a la API de libros. */
   private readonly libroService = inject(LibroService);
+  /** Servicio que llama a la API de ejemplares. */
   private readonly ejemplarService = inject(EjemplarService);
+  /** Servicio de sesión: usuario logueado y sus roles. */
   private readonly auth = inject(AuthService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (obligatorio en esta ruta). Llega como texto; se convierte a número con +this.id(). */
   readonly id = input.required<string>();
 
+  /** Cantidad de copias a registrar (enlazada al input numérico con ngModel). */
   protected cantidad = 1;
+  /** Libro mostrado (null hasta que carga). */
   protected readonly libro = signal<Libro | null>(null);
+  /** Ejemplares (copias) del libro. */
   protected readonly ejemplares = signal<Ejemplar[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se ejecuta una acción en el servidor (evita doble clic). */
   protected readonly procesando = signal(false);
+  /** Mensaje de éxito para mostrar al usuario, o null. */
   protected readonly mensaje = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
+  /** true si el usuario puede modificar (admin o gestor de inventario); oculta los botones si no. */
   protected readonly puedeEditar = computed(() => this.auth.tieneRol(ROLES.ADMIN, ROLES.INVENTARIO));
+  /** Referencia a la función de colores, para poder usarla en la plantilla. */
   protected readonly color = colorEstadoEjemplar;
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   private cargar(): void {
     const id = +this.id();
+    // forkJoin: lanza las dos peticiones en paralelo y espera a que terminen ambas.
     forkJoin({ libro: this.libroService.obtener(id), ejemplares: this.libroService.ejemplares(id) }).subscribe({
       next: ({ libro, ejemplares }) => {
         this.libro.set(libro);
@@ -144,22 +166,27 @@ export class LibroDetalle implements OnInit {
     });
   }
 
+  /** Registra {@link cantidad} copias nuevas y muestra cuántas se ubicaron y cuántas quedaron pendientes. */
   protected registrar(l: Libro): void {
     this.ejecutar(this.libroService.registrarEjemplares(l.id, this.cantidad), (nuevos: Ejemplar[]) => {
+      // pendientes: cuántas de las copias nuevas no encontraron lugar en un bloque.
       const pendientes = nuevos.filter((e) => e.estado === 'PENDIENTE_UBICACION').length;
       return `Se registraron ${nuevos.length} ejemplar(es): ${nuevos.length - pendientes} ubicado(s), ${pendientes} pendiente(s) de ubicación.`;
     });
   }
 
+  /** Marca un ejemplar disponible como dañado. */
   protected marcarDanado(e: Ejemplar): void {
     this.ejecutar(this.ejemplarService.marcarDanado(e.id), () => `El ejemplar ${e.codigo} quedó marcado como dañado.`);
   }
 
+  /** Retira (baja definitiva) un ejemplar, previa confirmación con confirm(). */
   protected retirar(e: Ejemplar): void {
     if (!confirm(`¿Retirar el ejemplar ${e.codigo}? Es una baja definitiva.`)) return;
     this.ejecutar(this.ejemplarService.retirar(e.id), () => `El ejemplar ${e.codigo} fue retirado.`);
   }
 
+  /** Elimina el libro (previa confirmación) y vuelve a la lista. El backend lo rechaza si tiene ejemplares. */
   protected eliminar(l: Libro): void {
     if (!confirm(`¿Eliminar el libro "${l.titulo}"?`)) return;
     this.libroService.eliminar(l.id).subscribe({
@@ -168,7 +195,13 @@ export class LibroDetalle implements OnInit {
     });
   }
 
-  /** Ejecuta una acción, muestra el resultado y recarga los datos. */
+  /**
+   * Ejecuta una acción, muestra el resultado y recarga los datos.
+   * Es genérica (<T>) para servir con cualquier tipo de respuesta.
+   *
+   * @param accion Observable de la petición a ejecutar.
+   * @param texto  función que arma el mensaje de éxito a partir de la respuesta.
+   */
   private ejecutar<T>(accion: Observable<T>, texto: (r: T) => string): void {
     this.procesando.set(true);
     this.mensaje.set(null);

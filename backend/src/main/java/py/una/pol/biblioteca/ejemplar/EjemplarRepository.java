@@ -8,25 +8,37 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Acceso a la tabla ejemplar. Spring Data JPA genera las consultas a partir del nombre del método:
+ * findBy... = buscar, existsBy... = ¿existe?, countBy... = contar, OrderBy...Asc = ordenar.
+ */
 public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
 
+    /** Busca un ejemplar por su código (al registrar un préstamo se escribe el código). */
     Optional<Ejemplar> findByCodigoIgnoreCase(String codigo);
 
+    /** Ejemplares de un libro, ordenados por código. */
     List<Ejemplar> findByLibroIdOrderByCodigoAsc(Long libroId);
 
+    /** Ejemplares en un estado, del más antiguo al más nuevo (así los pendientes se ubican por orden de llegada). */
     List<Ejemplar> findByEstadoOrderByFechaIngresoAscIdAsc(EstadoEjemplar estado);
 
+    /** Todos los ejemplares ordenados por código. */
     List<Ejemplar> findAllByOrderByCodigoAsc();
 
+    /** ¿El libro tiene algún ejemplar registrado (en cualquier estado)? */
     boolean existsByLibroId(Long libroId);
 
     /** ¿El libro tiene ejemplares ubicados en algún bloque? */
     boolean existsByLibroIdAndBloqueIsNotNull(Long libroId);
 
+    /** Cuenta ejemplares del libro cuyo estado NO es el indicado (ej: no retirados = stock total). */
     long countByLibroIdAndEstadoNot(Long libroId, EstadoEjemplar estado);
 
+    /** Cuenta ejemplares del libro en un estado (ej: DISPONIBLE = stock disponible). */
     long countByLibroIdAndEstado(Long libroId, EstadoEjemplar estado);
 
+    /** Cuenta ejemplares en un estado en toda la biblioteca (ej: pendientes, para el panel). */
     long countByEstado(EstadoEjemplar estado);
 
     /** Cantidad de ejemplares asignados al bloque (en cualquier estado que tenga bloque). */
@@ -45,6 +57,7 @@ public interface EjemplarRepository extends JpaRepository<Ejemplar, Long> {
                                     @Param("estados") Collection<EstadoEjemplar> estados);
 
     /** Próximo valor de la secuencia para generar el código del ejemplar. */
+    // nativeQuery = true: es SQL de PostgreSQL directo (no JPQL); nextval avanza la secuencia y devuelve el número.
     @Query(value = "select nextval('ejemplar_codigo_seq')", nativeQuery = true)
     long siguienteCodigo();
 }

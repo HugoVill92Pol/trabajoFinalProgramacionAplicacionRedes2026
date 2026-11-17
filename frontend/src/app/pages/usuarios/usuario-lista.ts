@@ -7,6 +7,7 @@ import { Usuario } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 import { EtiquetaPipe } from '../../shared/etiquetas';
 
+/** Lista de usuarios del sistema (ruta /usuarios). Solo administrador. */
 @Component({
   selector: 'app-usuario-lista',
   imports: [RouterLink, EstadoCarga, EtiquetaPipe],
@@ -46,18 +47,26 @@ import { EtiquetaPipe } from '../../shared/etiquetas';
   `,
 })
 export class UsuarioLista implements OnInit {
+  /** Servicio que llama a la API de usuarios y roles. */
   private readonly usuarioService = inject(UsuarioService);
+  /** Servicio de sesión: usuario logueado y sus roles. */
   protected readonly auth = inject(AuthService);
 
+  /** Usuarios que se muestran en la tabla. */
   protected readonly usuarios = signal<Usuario[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   private cargar(): void {
     this.usuarioService.listar().subscribe({
       next: (u) => {
@@ -71,6 +80,7 @@ export class UsuarioLista implements OnInit {
     });
   }
 
+  /** Elimina el usuario (previa confirmación) y recarga. El backend impide eliminarse a uno mismo o al último admin. */
   protected eliminar(u: Usuario): void {
     if (!confirm(`¿Eliminar al usuario ${u.nombreUsuario}?`)) return;
     this.errorAccion.set(null);

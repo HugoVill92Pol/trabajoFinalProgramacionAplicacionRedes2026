@@ -4,6 +4,11 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { mensajeError, mensajeValidacion } from '../../core/errores';
 
+/**
+ * Pantalla de inicio de sesión (ruta /login).
+ * Usa un formulario reactivo: los campos se definen en el código (form) y se enlazan
+ * a los <input> con formControlName. Al enviar, llama a AuthService.login y, si sale bien, va al panel.
+ */
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule],
@@ -21,6 +26,8 @@ import { mensajeError, mensajeValidacion } from '../../core/errores';
             <div class="alert alert-danger py-2">{{ error() }}</div>
           }
 
+          <!-- [formGroup] enlaza el formulario; (ngSubmit) llama a ingresar() al presionar Ingresar o Enter.
+               [class.is-invalid] pinta el campo en rojo si msg() devuelve un error. -->
           <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
             <div class="mb-3">
               <label class="form-label" for="usuario">Usuario</label>
@@ -47,33 +54,44 @@ import { mensajeError, mensajeValidacion } from '../../core/errores';
   `,
 })
 export class Login {
+  /** Servicio de sesión (hace el POST de login y guarda el token). */
   private readonly auth = inject(AuthService);
+  /** Para navegar al panel después de ingresar. */
   private readonly router = inject(Router);
+  /** Fábrica de formularios; "NonNullable" hace que los campos vuelvan a '' (y no null) al resetear. */
   private readonly fb = inject(NonNullableFormBuilder);
 
   /** Parámetro ?expirada=1 de la URL (lo pone el interceptor al recibir un 401). */
   readonly expirada = input<string>();
 
+  /** true mientras se espera la respuesta del login (deshabilita el botón y muestra el spinner). */
   protected readonly enviando = signal(false);
+  /** Mensaje de error del login (ej "Usuario o contraseña incorrectos"), o null. */
   protected readonly error = signal<string | null>(null);
 
+  /** Formulario con sus dos campos, ambos obligatorios (Validators.required). */
   protected readonly form = this.fb.group({
     nombreUsuario: ['', Validators.required],
     contrasena: ['', Validators.required],
   });
 
+  /** Mensaje de validación del campo indicado (para mostrar debajo del input). */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Se ejecuta al enviar el formulario. */
   protected ingresar(): void {
     if (this.form.invalid) {
+      // Marca todos los campos como "tocados" para que se muestren los errores, y no envía nada.
       this.form.markAllAsTouched();
       return;
     }
     this.enviando.set(true);
     this.error.set(null);
+    // Desestructuración: saca los dos valores del formulario en variables con el mismo nombre.
     const { nombreUsuario, contrasena } = this.form.getRawValue();
+    // subscribe dispara la petición; next = salió bien, error = falló.
     this.auth.login(nombreUsuario, contrasena).subscribe({
       next: () => this.router.navigate(['/panel']),
       error: (err) => {

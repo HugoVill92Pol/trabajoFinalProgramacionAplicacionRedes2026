@@ -30,30 +30,38 @@ import java.time.temporal.ChronoUnit;
 @NoArgsConstructor
 public class Prestamo {
 
+    /** Clave primaria (columna id_prestamo), generada por la base. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_prestamo")
     private Long id;
 
+    /** Lector que se llevó el ejemplar (muchos préstamos -> un lector). LAZY: se carga solo si se usa. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_lector")
     private Lector lector;
 
+    /** Copia física prestada. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_ejemplar")
     private Ejemplar ejemplar;
 
+    /** Día en que se registró el préstamo. */
     private LocalDate fechaPrestamo;
 
+    /** Día en que debería devolverse (fechaPrestamo + diasPrestamo del plan). */
     private LocalDate fechaDevolucionPrevista;
 
+    /** Día en que efectivamente se devolvió; null mientras está activo. */
     private LocalDate fechaDevolucionReal;
 
     /** Copia de la multa del plan al momento del préstamo: si el plan cambia, este préstamo no se ve afectado. */
     private BigDecimal multaPorDia;
 
+    /** Multa cobrada al devolver (0 si se devolvió a tiempo o todavía no se devolvió). */
     private BigDecimal multa = BigDecimal.ZERO;
 
+    /** ACTIVO o DEVUELTO, guardado como texto. */
     @Enumerated(EnumType.STRING)
     private EstadoPrestamo estado;
 
@@ -64,6 +72,7 @@ public class Prestamo {
 
     /** Días de atraso a la fecha indicada (0 si no hay atraso). */
     public long diasRetraso(LocalDate fecha) {
+        // DAYS.between da negativo si todavía no venció; Math.max lo deja en 0.
         return Math.max(0, ChronoUnit.DAYS.between(fechaDevolucionPrevista, fecha));
     }
 
@@ -75,6 +84,6 @@ public class Prestamo {
         this.fechaDevolucionReal = hoy;
         this.multa = multaPorDia.multiply(BigDecimal.valueOf(diasRetraso(hoy)));
         this.estado = EstadoPrestamo.DEVUELTO;
-        ejemplar.devolver(volvioDanado);
+        ejemplar.devolver(volvioDanado); // el ejemplar vuelve a DISPONIBLE o pasa a DANADO
     }
 }

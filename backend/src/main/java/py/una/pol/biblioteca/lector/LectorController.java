@@ -26,28 +26,35 @@ import py.una.pol.biblioteca.suscripcion.SuscripcionService;
 
 import java.util.List;
 
+/** Endpoints REST de lectores (/api/lectores). Solo ADMINISTRADOR y GESTOR_MEMBRESIAS. */
 @Tag(name = "Lectores")
 @RestController
 @RequestMapping("/api/lectores")
 @RequiredArgsConstructor
 public class LectorController {
 
+    /** Lógica de lectores (Spring lo inyecta por constructor gracias a @RequiredArgsConstructor). */
     private final LectorService lectorService;
+    /** Para GET /{id}/suscripciones (historial de membresías del lector). */
     private final SuscripcionService suscripcionService;
+    /** Para GET /{id}/prestamos (historial de préstamos del lector). */
     private final PrestamoService prestamoService;
 
+    // GET /api/lectores
     @Operation(summary = "Listar lectores", description = "Búsqueda opcional con ?q= (nombre, apellido, documento o n.º de socio)")
     @GetMapping
     public List<LectorResponse> listar(@RequestParam(required = false) String q) {
         return lectorService.listar(q);
     }
 
+    // GET /api/lectores/{id}
     @Operation(summary = "Ver un lector")
     @GetMapping("/{id}")
     public LectorResponse obtener(@PathVariable Long id) {
         return lectorService.obtener(id);
     }
 
+    // POST /api/lectores
     @Operation(summary = "Crear lector")
     @PostMapping
     public ResponseEntity<LectorResponse> crear(@Valid @RequestBody LectorRequest req) {
@@ -56,12 +63,14 @@ public class LectorController {
                 .path("/{id}").buildAndExpand(creado.id()).toUri()).body(creado);
     }
 
+    // PUT /api/lectores/{id}
     @Operation(summary = "Modificar lector")
     @PutMapping("/{id}")
     public LectorResponse actualizar(@PathVariable Long id, @Valid @RequestBody LectorRequest req) {
         return lectorService.actualizar(id, req);
     }
 
+    // DELETE /api/lectores/{id}
     @Operation(summary = "Eliminar lector (solo si no tiene historial)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -69,6 +78,7 @@ public class LectorController {
         lectorService.eliminar(id);
     }
 
+    // GET /api/lectores/{id}/suscripciones
     @Operation(summary = "Suscripciones del lector (con sus pagos)")
     @GetMapping("/{id}/suscripciones")
     public List<SuscripcionResponse> suscripciones(@PathVariable Long id) {
@@ -76,6 +86,7 @@ public class LectorController {
         return suscripcionService.listarPorLector(id);
     }
 
+    // GET /api/lectores/{id}/prestamos
     @Operation(summary = "Préstamos del lector")
     @GetMapping("/{id}/prestamos")
     public List<PrestamoResponse> prestamos(@PathVariable Long id) {

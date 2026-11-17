@@ -6,6 +6,7 @@ import { Bloque } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
 /** Detalle de un bloque con la ocupación de cada fila (calculada por la API). */
+/** Detalle de un bloque (ruta /bloques/:id): datos y barra de ocupación de cada fila. */
 @Component({
   selector: 'app-bloque-detalle',
   imports: [RouterLink, EstadoCarga],
@@ -64,16 +65,24 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class BloqueDetalle implements OnInit {
+  /** Servicio que llama a la API de bloques. */
   private readonly bloqueService = inject(BloqueService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (obligatorio en esta ruta). Llega como texto; se convierte a número con +this.id(). */
   readonly id = input.required<string>();
 
+  /** Bloque mostrado (null hasta que carga). */
   protected readonly bloque = signal<Bloque | null>(null);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.bloqueService.obtener(+this.id()).subscribe({
       next: (b) => {
@@ -87,10 +96,12 @@ export class BloqueDetalle implements OnInit {
     });
   }
 
+  /** Porcentaje ocupado de una fila (0 a 100, redondeado) para el ancho de la barra de progreso. */
   protected porcentaje(ocupado: number, total: number): number {
     return Math.min(100, Math.round((ocupado / total) * 100));
   }
 
+  /** Elimina el bloque (previa confirmación) y vuelve a la lista. El backend lo rechaza si tiene ejemplares. */
   protected eliminar(b: Bloque): void {
     if (!confirm(`¿Eliminar el bloque ${b.codigo}?`)) return;
     this.bloqueService.eliminar(b.id).subscribe({

@@ -7,11 +7,15 @@
 set -uo pipefail
 source "$(dirname "$0")/config.sh"
 
+# Detiene un proceso levantado por levantar.sh.
+#   $1 nombre (backend/frontend) -> se busca su PID en logs/pids/<nombre>.pid
+#   $2 puerto -> se usa para confirmar que quedó libre
+# Primero pide terminar amablemente (TERM), espera hasta 15 s y, si sigue vivo, lo fuerza (KILL).
 detener() {
   local nombre="$1" puerto="$2" archivo="$PIDS_DIR/$1.pid"
 
   if [ -f "$archivo" ]; then
-    local pid; pid="$(cat "$archivo")"
+    local pid; pid="$(cat "$archivo")"   # PID guardado al levantar
     if kill -0 "$pid" 2>/dev/null; then
       info "Deteniendo $nombre (grupo de procesos $pid)..."
       # El "-" delante del PID envía la señal a todo el grupo (Maven + java, o npm + ng).

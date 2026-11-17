@@ -26,22 +26,27 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Pago {
 
+    /** Clave primaria (columna id_pago), generada por la base. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_pago")
     private Long id;
 
+    /** Suscripción a la que corresponde el pago (muchos pagos -> una suscripción). */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_suscripcion")
     private Suscripcion suscripcion;
 
+    /** Día en que se registró el pago. */
     private LocalDate fechaPago;
 
+    /** Cantidad de meses que cubre este pago (se suman a la fecha de vencimiento). */
     private int meses;
 
     /** Calculado por el sistema: meses × precio mensual del plan. */
     private BigDecimal monto;
 
+    /** Forma de pago, guardada como texto. */
     @Enumerated(EnumType.STRING)
     private MedioPago medioPago;
 }

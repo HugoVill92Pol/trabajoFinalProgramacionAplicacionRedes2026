@@ -10,6 +10,10 @@ import { EstadoCarga } from '../../shared/estado-carga';
 import { EtiquetaPipe } from '../../shared/etiquetas';
 
 /** Detalle del lector: datos, suscripción actual (crear, pagar, cancelar), historial de pagos y préstamos. */
+/**
+ * Detalle de un lector (ruta /lectores/:id): datos personales, suscripción actual con sus pagos,
+ * historial de préstamos y acciones de membresía (suscribir, pagar/renovar, cancelar, eliminar).
+ */
 @Component({
   selector: 'app-lector-detalle',
   imports: [RouterLink, FormsModule, EstadoCarga, EtiquetaPipe, CurrencyPipe],
@@ -146,37 +150,59 @@ import { EtiquetaPipe } from '../../shared/etiquetas';
   `,
 })
 export class LectorDetalle implements OnInit {
+  /** Servicio que llama a la API de lectores. */
   private readonly lectorService = inject(LectorService);
+  /** Servicio que llama a la API de planes. */
   private readonly planService = inject(PlanService);
+  /** Servicio que llama a la API de suscripciones. */
   private readonly suscripcionService = inject(SuscripcionService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (obligatorio en esta ruta). Llega como texto; se convierte a número con +this.id(). */
   readonly id = input.required<string>();
 
+  /** Opciones del select "Medio de pago". */
   protected readonly medios: MedioPago[] = ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'];
+  // Valores del mini-formulario de suscripción/pago (enlazados con [(ngModel)]):
+  /** Meses a pagar. */
   protected meses = 1;
+  /** Medio de pago elegido. */
   protected medioPago: MedioPago = 'EFECTIVO';
+  /** Plan elegido al suscribir (por defecto el primero de la lista). */
   protected planId: number | null = null;
 
+  /** Lector mostrado (null hasta que carga). */
   protected readonly lector = signal<Lector | null>(null);
+  /** Historial de suscripciones del lector. */
   protected readonly suscripciones = signal<Suscripcion[]>([]);
+  /** Historial de préstamos del lector. */
   protected readonly prestamos = signal<Prestamo[]>([]);
+  /** Planes activos, para el select al suscribir. */
   protected readonly planes = signal<Plan[]>([]);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se ejecuta una acción en el servidor (evita doble clic). */
   protected readonly procesando = signal(false);
+  /** Mensaje de éxito para mostrar al usuario, o null. */
   protected readonly mensaje = signal<string | null>(null);
+  /** Mensaje de error de una acción (eliminar, devolver, etc.), o null. */
   protected readonly errorAccion = signal<string | null>(null);
 
   /** La suscripción en estado ACTIVA (vigente o vencida), si existe. */
   protected readonly activa = computed(() => this.suscripciones().find((s) => s.estado === 'ACTIVA') ?? null);
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.cargar();
   }
 
+  /** Pide los datos al backend y los guarda en los signals (se reutiliza para refrescar tras una acción). */
   private cargar(): void {
     const id = +this.id();
+    // forkJoin: hace las 4 peticiones en paralelo y continúa cuando llegaron todas.
     forkJoin({
       lector: this.lectorService.obtener(id),
       suscripciones: this.lectorService.suscripciones(id),
@@ -188,6 +214,7 @@ export class LectorDetalle implements OnInit {
         this.suscripciones.set(r.suscripciones);
         this.prestamos.set(r.prestamos);
         this.planes.set(r.planes);
+        // ??= asigna solo si planId todavía es null (así no se pierde la elección al recargar).
         this.planId ??= r.planes[0]?.id ?? null;
         this.cargando.set(false);
       },
@@ -198,22 +225,26 @@ export class LectorDetalle implements OnInit {
     });
   }
 
+  /** Crea una suscripción al plan elegido pagando {@link meses} meses. */
   protected suscribir(l: Lector): void {
     if (!this.planId) return;
     this.ejecutar(this.suscripcionService.crear(l.id, this.planId, this.meses, this.medioPago),
       (s: Suscripcion) => `Suscripción creada. Vence el ${s.fechaVencimiento}.`);
   }
 
+  /** Registra un pago que extiende el vencimiento de la suscripción. */
   protected pagar(s: Suscripcion): void {
     this.ejecutar(this.suscripcionService.pagar(s.id, this.meses, this.medioPago),
       () => `Pago registrado por ${this.meses} mes(es).`);
   }
 
+  /** Cancela la suscripción (previa confirmación). */
   protected cancelar(s: Suscripcion): void {
     if (!confirm('¿Cancelar la suscripción? Ya no admitirá pagos.')) return;
     this.ejecutar(this.suscripcionService.cancelar(s.id), () => 'Suscripción cancelada.');
   }
 
+  /** Elimina el lector (previa confirmación). El backend lo rechaza si tiene historial; en ese caso hay que desactivarlo. */
   protected eliminar(l: Lector): void {
     if (!confirm(`¿Eliminar al lector ${l.nombre} ${l.apellido}?`)) return;
     this.lectorService.eliminar(l.id).subscribe({
@@ -222,6 +253,12 @@ export class LectorDetalle implements OnInit {
     });
   }
 
+  /**
+   * Ejecuta una acción, muestra el mensaje de éxito (o el error) y recarga la pantalla.
+   *
+   * @param accion Observable de la petición a ejecutar.
+   * @param texto  función que arma el mensaje de éxito a partir de la respuesta.
+   */
   private ejecutar<T>(accion: Observable<T>, texto: (r: T) => string): void {
     this.procesando.set(true);
     this.mensaje.set(null);

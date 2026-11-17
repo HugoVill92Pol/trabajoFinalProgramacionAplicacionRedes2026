@@ -7,6 +7,10 @@ import { mensajeError } from '../../core/errores';
 import { Panel } from '../../core/modelos';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/**
+ * Pantalla de inicio (ruta /panel). Muestra tarjetas con contadores según el rol del usuario:
+ * membresías ve préstamos y suscripciones; inventario ve pendientes y libros bajo stock mínimo.
+ */
 @Component({
   selector: 'app-panel',
   imports: [RouterLink, EstadoCarga],
@@ -14,6 +18,7 @@ import { EstadoCarga } from '../../shared/estado-carga';
     <h1 class="h3 mb-4">Hola, {{ auth.usuario()?.nombre }}</h1>
     <app-estado-carga [cargando]="cargando()" [error]="error()" />
 
+    <!-- "as d": guarda el valor de datos() en la variable d para usarla dentro del bloque -->
     @if (datos(); as d) {
       <div class="row g-3 mb-4">
         @if (membresias()) {
@@ -82,16 +87,24 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class PanelPage implements OnInit {
+  /** Servicio de sesión: usuario logueado y sus roles. */
   protected readonly auth = inject(AuthService);
+  /** Servicio que llama a la API de panel. */
   private readonly panelService = inject(PanelService);
 
+  /** Contadores recibidos del backend (null hasta que llegan). */
   protected readonly datos = signal<Panel | null>(null);
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(true);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
 
+  /** ¿Admin o gestor de inventario? -> ve tarjetas de inventario. */
   protected readonly inventario = computed(() => this.auth.tieneRol(ROLES.ADMIN, ROLES.INVENTARIO));
+  /** ¿Admin o gestor de membresías? -> ve tarjetas de préstamos y suscripciones. */
   protected readonly membresias = computed(() => this.auth.tieneRol(ROLES.ADMIN, ROLES.MEMBRESIAS));
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     this.panelService.resumen().subscribe({
       next: (d) => {

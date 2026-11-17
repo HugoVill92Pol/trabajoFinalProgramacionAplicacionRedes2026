@@ -20,26 +20,31 @@ import py.una.pol.biblioteca.prestamo.PrestamoDtos.PrestamoResponse;
 
 import java.util.List;
 
+/** Endpoints REST de préstamos (/api/prestamos). Solo ADMINISTRADOR y GESTOR_MEMBRESIAS. */
 @Tag(name = "Préstamos")
 @RestController
 @RequestMapping("/api/prestamos")
 @RequiredArgsConstructor
 public class PrestamoController {
 
+    /** Lógica de préstamos (inyectada por constructor gracias a @RequiredArgsConstructor). */
     private final PrestamoService prestamoService;
 
+    // GET /api/prestamos
     @Operation(summary = "Listar préstamos", description = "Filtro opcional: ?filtro=ACTIVO | VENCIDO | DEVUELTO")
     @GetMapping
     public List<PrestamoResponse> listar(@RequestParam(required = false) FiltroPrestamo filtro) {
         return prestamoService.listar(filtro);
     }
 
+    // GET /api/prestamos/{id}
     @Operation(summary = "Ver un préstamo")
     @GetMapping("/{id}")
     public PrestamoResponse obtener(@PathVariable Long id) {
         return prestamoService.obtener(id);
     }
 
+    // POST /api/prestamos
     @Operation(summary = "Registrar un préstamo")
     @PostMapping
     public ResponseEntity<PrestamoResponse> registrar(@Valid @RequestBody PrestamoRequest req) {
@@ -48,6 +53,7 @@ public class PrestamoController {
                 .path("/{id}").buildAndExpand(creado.id()).toUri()).body(creado);
     }
 
+    // POST /api/prestamos/{id}/devolucion
     @Operation(summary = "Registrar la devolución (calcula la multa si hay retraso)")
     @PostMapping("/{id}/devolucion")
     public PrestamoResponse devolver(@PathVariable Long id, @Valid @RequestBody DevolucionRequest req) {

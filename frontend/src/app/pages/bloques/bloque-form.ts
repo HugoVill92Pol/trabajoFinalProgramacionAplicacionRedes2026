@@ -5,6 +5,10 @@ import { BloqueService } from '../../core/api.services';
 import { mensajeError, mensajeValidacion } from '../../core/errores';
 import { EstadoCarga } from '../../shared/estado-carga';
 
+/**
+ * Formulario de bloque (rutas /bloques/nuevo y /bloques/:id/editar). Con :id carga y hace PUT; sin :id hace POST.
+ * Trae valores por defecto razonables para las medidas de fila (90 × 30 × 25 cm, 3 filas).
+ */
 @Component({
   selector: 'app-bloque-form',
   imports: [ReactiveFormsModule, RouterLink, EstadoCarga],
@@ -81,36 +85,47 @@ import { EstadoCarga } from '../../shared/estado-carga';
   `,
 })
 export class BloqueForm implements OnInit {
+  /** Fábrica de formularios reactivos (los campos no aceptan null). */
   private readonly fb = inject(NonNullableFormBuilder);
+  /** Servicio que llama a la API de bloques. */
   private readonly bloqueService = inject(BloqueService);
+  /** Router de Angular, para navegar a otra pantalla por código. */
   private readonly router = inject(Router);
 
+  /** Parámetro :id de la URL (llega solo gracias a withComponentInputBinding). Vacío = modo "nuevo"; con valor = modo "editar". */
   readonly id = input<string>();
 
+  /** true mientras se esperan los datos del servidor (muestra el spinner). */
   protected readonly cargando = signal(false);
+  /** Mensaje de error al cargar los datos, o null si no hubo error. */
   protected readonly error = signal<string | null>(null);
+  /** true mientras se envía el formulario (deshabilita el botón Guardar). */
   protected readonly guardando = signal(false);
+  /** Mensaje de error al guardar (ej. validación o regla de negocio del backend), o null. */
   protected readonly errorGuardar = signal<string | null>(null);
 
+  /** Formulario reactivo: cada clave es un campo con [valor inicial, validadores]. */
   protected readonly form = this.fb.group({
     codigo: ['', [Validators.required, Validators.maxLength(10), Validators.pattern(/^[A-Za-z0-9-]+$/)]],
     ubicacion: ['', [Validators.required, Validators.maxLength(150)]],
     cddInicio: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(999.999)]),
     cddFin: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(999.999)]),
+    // Medidas de cada fila en cm: largo (anchura), alto y fondo (profundidad).
     cantidadFilas: this.fb.control<number | null>(3, [Validators.required, Validators.min(1), Validators.max(50)]),
     anchuraFila: this.fb.control<number | null>(90, [Validators.required, Validators.min(1)]),
     alturaFila: this.fb.control<number | null>(30, [Validators.required, Validators.min(1)]),
     profundidadFila: this.fb.control<number | null>(25, [Validators.required, Validators.min(1)]),
-    activo: [true],
+    activo: [true], // checkbox; solo se usa al editar
   });
 
+  /** Ciclo de vida de Angular: se ejecuta una vez, al mostrarse la pantalla. Aquí se cargan los datos iniciales. */
   ngOnInit(): void {
     const id = this.id();
     if (id) {
       this.cargando.set(true);
       this.bloqueService.obtener(+id).subscribe({
         next: (b) => {
-          this.form.patchValue(b);
+          this.form.patchValue(b); // copia al formulario los campos con el mismo nombre
           this.cargando.set(false);
         },
         error: (err) => {
@@ -121,10 +136,12 @@ export class BloqueForm implements OnInit {
     }
   }
 
+  /** Mensaje de validación del campo indicado, para mostrar debajo del input. */
   protected msg(campo: string): string | null {
     return mensajeValidacion(this.form.get(campo));
   }
 
+  /** Valida y envía: PUT si se edita, POST si es nuevo. Al terminar va al detalle del bloque. */
   protected guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

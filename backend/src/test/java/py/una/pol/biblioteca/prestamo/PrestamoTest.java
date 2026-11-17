@@ -14,11 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Pruebas de la multa y de las transiciones de estado del ejemplar al prestar y devolver. */
+/**
+ * Pruebas de la multa y de las transiciones de estado del ejemplar al prestar y devolver.
+ * Son tests unitarios puros (JUnit 5): no usan Spring ni base de datos.
+ */
 class PrestamoTest {
 
+    /** Fecha de devolución prevista usada en todos los casos. */
     private static final LocalDate PREVISTA = LocalDate.of(2026, 11, 10);
 
+    /** Arma un préstamo ACTIVO de 7 días con multa de 2000 por día y su ejemplar ya en estado PRESTADO. */
     private Prestamo prestamoActivo() {
         Ejemplar e = new Ejemplar();
         e.ubicar(new Bloque(), 1);
@@ -45,7 +50,7 @@ class PrestamoTest {
     void devolucionConTresDiasDeRetraso() {
         Prestamo p = prestamoActivo();
         p.registrarDevolucion(PREVISTA.plusDays(3), false);
-        assertEquals(0, p.getMulta().compareTo(new BigDecimal("6000")));
+        assertEquals(0, p.getMulta().compareTo(new BigDecimal("6000"))); // 3 días × 2000
     }
 
     @Test
@@ -59,19 +64,20 @@ class PrestamoTest {
     void noSePuedeDevolverDosVeces() {
         Prestamo p = prestamoActivo();
         p.registrarDevolucion(PREVISTA, false);
+        // assertThrows: el test pasa solo si la llamada lanza esa excepción.
         assertThrows(ReglaNegocioException.class, () -> p.registrarDevolucion(PREVISTA, false));
     }
 
     @Test
     void vencidoSeCalculaConLaFecha() {
         Prestamo p = prestamoActivo();
-        assertFalse(p.estaVencido(PREVISTA));
+        assertFalse(p.estaVencido(PREVISTA)); // el mismo día de la fecha prevista todavía no está vencido
         assertTrue(p.estaVencido(PREVISTA.plusDays(1)));
     }
 
     @Test
     void noSePrestaUnEjemplarPendiente() {
-        Ejemplar e = new Ejemplar();
+        Ejemplar e = new Ejemplar(); // un ejemplar nuevo arranca en PENDIENTE_UBICACION
         assertThrows(ReglaNegocioException.class, e::prestar);
     }
 

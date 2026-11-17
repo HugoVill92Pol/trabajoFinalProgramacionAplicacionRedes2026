@@ -5,13 +5,14 @@
 # por ejemplo: DB_PORT=5433 ./script/db.sh
 
 # Rutas del proyecto (calculadas a partir de la ubicación de este archivo).
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RAIZ="$(cd "$SCRIPT_DIR/.." && pwd)"
+# Sintaxis "${VAR:-valor}": usa la variable de entorno VAR si está definida; si no, el valor por defecto.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # carpeta script/
+RAIZ="$(cd "$SCRIPT_DIR/.." && pwd)"                           # raíz del repositorio
 BACKEND_DIR="$RAIZ/backend"
 FRONTEND_DIR="$RAIZ/frontend"
 SQL_DIR="${SQL_DIR:-$RAIZ/sql}"   # scripts SQL de la base (migraciones de Flyway)
-LOGS_DIR="$RAIZ/logs"
-PIDS_DIR="$LOGS_DIR/pids"
+LOGS_DIR="$RAIZ/logs"            # carpeta con los logs de backend y frontend
+PIDS_DIR="$LOGS_DIR/pids"        # guarda el PID de cada proceso levantado, para poder detenerlo después
 
 # Base de datos (los mismos valores por defecto que backend/src/main/resources/application.yml).
 DB_HOST="${DB_HOST:-localhost}"
@@ -43,11 +44,13 @@ export DB_USER DB_PASSWORD
 if command -v mvn >/dev/null 2>&1; then MVN="mvn"; else MVN="$BACKEND_DIR/mvnw"; fi
 
 # --- Utilidades ---
+# Funciones para imprimir mensajes con color (códigos ANSI): azul = info, verde = ok, amarillo = aviso, rojo = error.
 info()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 ok()    { printf '\033[1;32m✔\033[0m  %s\n' "$*"; }
 aviso() { printf '\033[1;33m!\033[0m  %s\n' "$*"; }
 error() { printf '\033[1;31m✘\033[0m  %s\n' "$*" >&2; }
 
+# Verifica que existan los comandos indicados (ej: requiere psql java); si falta alguno, aborta.
 requiere() {
   for cmd in "$@"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then

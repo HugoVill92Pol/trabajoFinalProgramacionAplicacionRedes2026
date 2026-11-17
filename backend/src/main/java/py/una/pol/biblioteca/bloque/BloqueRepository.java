@@ -8,12 +8,16 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+/** Acceso a la tabla bloque (Spring Data JPA genera la implementación). */
 public interface BloqueRepository extends JpaRepository<Bloque, Long> {
 
+    /** ¿Ya existe un bloque con ese código? (sin distinguir mayúsculas). */
     boolean existsByCodigoIgnoreCase(String codigo);
 
+    /** ¿Existe OTRO bloque con ese código? (para validar al editar). */
     boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 
+    /** Todos los bloques ordenados por el inicio de su rango CDD. */
     List<Bloque> findAllByOrderByCddInicioAsc();
 
     /** Bloque activo cuyo rango contiene la clasificación (como los rangos no se superponen, hay uno o ninguno). */

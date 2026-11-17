@@ -22,6 +22,14 @@ import java.util.List;
 /**
  * Convierte las excepciones en respuestas JSON con el formato {@link ApiError}.
  * Así ningún controlador tiene que armar respuestas de error a mano.
+ *
+ *  - @RestControllerAdvice: Spring aplica esta clase a TODOS los controllers; cuando un método
+ *    lanza una excepción, busca aquí el @ExceptionHandler cuyo tipo coincida y usa su respuesta.
+ *  - @Slf4j: Lombok crea el campo "log" para escribir en el log de la aplicación.
+ *  - Cada método recibe la excepción (ex) y la petición HTTP (req, de donde se saca la ruta).
+ *
+ * Nota: los 401/403 que detecta el filtro de seguridad (antes de llegar al controller)
+ * no pasan por aquí, los maneja ErroresSeguridadHandler.
  */
 @Slf4j
 @RestControllerAdvice
@@ -30,6 +38,7 @@ public class GlobalExceptionHandler {
     /** 400: falló Bean Validation sobre el DTO (@Valid). */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> validacion(MethodArgumentNotValidException ex, HttpServletRequest req) {
+        // errores: un elemento por cada campo que no pasó la validación (nombre del campo + mensaje).
         List<ApiError.ErrorCampo> errores = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> new ApiError.ErrorCampo(e.getField(), e.getDefaultMessage()))
                 .toList();
@@ -106,6 +115,14 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", req, List.of());
     }
 
+    /**
+     * Arma la respuesta HTTP con el cuerpo {@link ApiError}.
+     *
+     * @param estado  código HTTP a devolver (400, 404, 409...).
+     * @param mensaje texto legible que el frontend muestra al usuario.
+     * @param req     petición original, para incluir la ruta que falló.
+     * @param errores detalle por campo (vacío salvo en errores de validación).
+     */
     private ResponseEntity<ApiError> construir(HttpStatus estado, String mensaje, HttpServletRequest req,
                                                List<ApiError.ErrorCampo> errores) {
         ApiError cuerpo = new ApiError(LocalDateTime.now(), estado.value(), estado.getReasonPhrase(),
