@@ -4,7 +4,7 @@
 
 | Herramienta | Modelo | Tipo | Uso |
 |---|---|---|---|
-| Claude Code (extensión de VS Code) | Claude Opus 5.5 (Anthropic) | Pago | Análisis del enunciado, reducción del alcance y redacción de la definición v2 del sistema, generación del código del backend y del frontend, scripts SQL, README |
+| Claude Code (extensión de VS Code) | Claude Opus 5.5 (Anthropic) | Pago | Análisis del enunciado, reducción del alcance y redacción de la definición v2 del sistema, generación del código del backend y del frontend, scripts SQL, README, resolución de problemas al probar la API con Postman |
 | Claude (claude.ai) | — | — | Redacción de la primera definición del proyecto de biblioteca (archivo `definion_proyecto_a_trabajar.docx`, ya eliminado del repositorio) |
 
 Todo el código fue revisado por el integrante, que debe poder explicarlo y modificarlo en la defensa.
@@ -47,6 +47,20 @@ Cuales son los usuarios de prueba?
 
 ```
 Se puede actualizar el AI.md?
+```
+
+### Sesión con Claude Code (30/11/2026)
+
+**Prompt 1:**
+
+```
+Me aparece este mensaje en el postman Error:getaddrinfo ENOTFOUND {{baseurl}}
+```
+
+**Prompt 2:**
+
+```
+Podes actualizarme el documento AI.md?
 ```
 
 ### Sesión anterior con Claude (definición inicial)
