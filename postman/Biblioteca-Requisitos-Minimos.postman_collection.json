@@ -1,0 +1,3995 @@
+{
+  "info": {
+    "_postman_id": "26dfe2a4-dde8-5c63-9812-6aa89c3304b3",
+    "name": "Biblioteca API - Requisitos mínimos (R1-R8)",
+    "description": "Colección para validar los requisitos mínimos del Proyecto Final (Programación de Aplicaciones en Redes, FP-UNA 2026).\n\n**Uso**: importar esta colección y el entorno `Biblioteca-Local`, levantar la base y el backend, y ejecutar la colección completa con el *Collection Runner* (en orden). La carpeta 00 guarda los tokens que usan las demás. Cada petición tiene tests automáticos.\n\n| Requisito | Carpetas |\n|---|---|\n| R1 Modelo con relaciones 1:N | 06 |\n| R2 CRUD con verbos y códigos HTTP | 01-05 |\n| R3 Capas y DTOs | 01-06 (respuestas DTO, reglas 409 en servicio) |\n| R4 Validación y errores uniformes | 07 (y ERROR_SHAPE en todas) |\n| R5 OpenAPI / Swagger | 10 |\n| R6 Login BCrypt + roles | 00, 05, 08 |\n| R7 CORS restringido | 09 |\n| R8 Credencial en cada petición | todas (Authorization: Bearer) |\n\nLos datos que se crean usan un sufijo con la hora para poder ejecutar la colección varias veces.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Autenticación (R6)",
+      "description": "Login con usuario/contraseña (BCrypt) y JWT. **Ejecutar primero**: guarda los tokens de los 3 roles.",
+      "item": [
+        {
+          "name": "Login ADMINISTRADOR (200 + token JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión como `admin` y guarda el token en `tokenAdmin`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"admin\",\n  \"contrasena\": \"{{claveAdmin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Devuelve token JWT, expiración y roles\", () => { pm.expect(b.token).to.be.a(\"string\").and.not.empty; pm.expect(b.token.split(\".\").length).to.eql(3); pm.expect(b.usuario.roles).to.be.an(\"array\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tokenAdmin\", b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GESTOR_INVENTARIO (200 + token JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión como `inventario` y guarda el token en `tokenInventario`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"inventario\",\n  \"contrasena\": \"{{claveInventario}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Devuelve token JWT, expiración y roles\", () => { pm.expect(b.token).to.be.a(\"string\").and.not.empty; pm.expect(b.token.split(\".\").length).to.eql(3); pm.expect(b.usuario.roles).to.be.an(\"array\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tokenInventario\", b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GESTOR_MEMBRESIAS (200 + token JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicia sesión como `membresias` y guarda el token en `tokenMembresias`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"membresias\",\n  \"contrasena\": \"{{claveMembresias}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"Devuelve token JWT, expiración y roles\", () => { pm.expect(b.token).to.be.a(\"string\").and.not.empty; pm.expect(b.token.split(\".\").length).to.eql(3); pm.expect(b.usuario.roles).to.be.an(\"array\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tokenMembresias\", b.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con contraseña incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"admin\",\n  \"contrasena\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "pm.test(\"No revela si falló el usuario o la clave\", () => pm.expect(pm.response.json().mensaje).to.eql(\"Usuario o contraseña incorrectos\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con usuario inexistente (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"noexiste\",\n  \"contrasena\": \"loquesea\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con campos vacíos (400 - Bean Validation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"\",\n  \"contrasena\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "pm.test(\"Informa los campos inválidos\", () => { const c = pm.response.json().errores.map(e => e.campo); pm.expect(c).to.include.members([\"nombreUsuario\", \"contrasena\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Datos de la sesión actual - /yo (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "yo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Usuario admin con rol ADMINISTRADOR\", () => { const b = pm.response.json(); pm.expect(b.nombreUsuario).to.eql(\"admin\"); pm.expect(b.roles).to.include(\"ADMINISTRADOR\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - CRUD Libros (R1, R2, R3)",
+      "description": "CRUD completo de la entidad Libro con verbos y códigos correctos (201, 200, 204, 404). Token: GESTOR_INVENTARIO.",
+      "item": [
+        {
+          "name": "Crear libro (201 + Location)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"978000{{sufijo}}\",\n  \"titulo\": \"Libro de prueba Postman\",\n  \"autor\": \"Autor Prueba\",\n  \"editorial\": \"Editorial X\",\n  \"anioPublicacion\": 2020,\n  \"genero\": \"Ciencia\",\n  \"idioma\": \"Español\",\n  \"clasificacionCdd\": 510.5,\n  \"altura\": 20,\n  \"profundidad\": 14,\n  \"grosor\": 2.5,\n  \"stockMinimo\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"libroId\", pm.response.json().id);",
+                  "pm.test(\"Respuesta es un DTO (incluye stock calculado)\", () => pm.expect(pm.response.json()).to.include.keys(\"stockTotal\", \"stockDisponible\", \"bajoStockMinimo\"));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sufijo único (hora) para que la colección se pueda ejecutar varias veces sin datos duplicados",
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar libros (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar libros por texto ?q= (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros?q=Postman",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Postman"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Encuentra el libro creado\", () => pm.expect(pm.response.json().map(l => l.id)).to.include(pm.collectionVariables.get(\"libroId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver libro por id (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es el libro pedido\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"libroId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar libro (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"978000{{sufijo}}\",\n  \"titulo\": \"Libro de prueba Postman (editado)\",\n  \"autor\": \"Autor Prueba\",\n  \"editorial\": \"Editorial X\",\n  \"anioPublicacion\": 2020,\n  \"genero\": \"Ciencia\",\n  \"idioma\": \"Español\",\n  \"clasificacionCdd\": 510.5,\n  \"altura\": 20,\n  \"profundidad\": 14,\n  \"grosor\": 2.5,\n  \"stockMinimo\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Se aplicaron los cambios\", () => { const b = pm.response.json(); pm.expect(b.titulo).to.include(\"editado\"); pm.expect(b.stockMinimo).to.eql(3); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear libro con ISBN duplicado (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"978000{{sufijo}}\",\n  \"titulo\": \"Libro de prueba Postman\",\n  \"autor\": \"Autor Prueba\",\n  \"editorial\": \"Editorial X\",\n  \"anioPublicacion\": 2020,\n  \"genero\": \"Ciencia\",\n  \"idioma\": \"Español\",\n  \"clasificacionCdd\": 510.5,\n  \"altura\": 20,\n  \"profundidad\": 14,\n  \"grosor\": 2.5,\n  \"stockMinimo\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar libro (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Sin cuerpo\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver libro eliminado (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar libro inexistente (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - CRUD Lectores (R1, R2, R3)",
+      "description": "CRUD completo de la entidad Lector. Token: GESTOR_MEMBRESIAS.",
+      "item": [
+        {
+          "name": "Crear lector (201 + Location)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lector\",\n  \"apellido\": \"Postman\",\n  \"documento\": \"PM{{sufijo}}\",\n  \"email\": \"lector.postman@correo.com\",\n  \"telefono\": \"0981 000 000\",\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"lectorId\", pm.response.json().id);",
+                  "pm.test(\"Se generó número de socio\", () => pm.expect(pm.response.json().numeroSocio).to.match(/^S-/));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sufijo único (hora) para que la colección se pueda ejecutar varias veces sin datos duplicados",
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar lectores (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver lector por id (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es el lector pedido\", () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"lectorId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar lector (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Lector\",\n  \"apellido\": \"Postman\",\n  \"documento\": \"PM{{sufijo}}\",\n  \"email\": \"editado.postman@correo.com\",\n  \"telefono\": \"0991 999 999\",\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Se aplicaron los cambios\", () => pm.expect(pm.response.json().telefono).to.eql(\"0991 999 999\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar lector (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver lector eliminado (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - CRUD Planes (R2)",
+      "description": "CRUD de Plan (entidad adicional). Token: GESTOR_MEMBRESIAS.",
+      "item": [
+        {
+          "name": "Crear plan (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Plan Postman {{sufijo}}\",\n  \"precioMensual\": 45000,\n  \"maxLibros\": 3,\n  \"diasPrestamo\": 10,\n  \"multaPorDia\": 1500,\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"planId\", pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sufijo único (hora) para que la colección se pueda ejecutar varias veces sin datos duplicados",
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar planes activos (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes?soloActivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver plan (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes/{{planId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes",
+                "{{planId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar plan (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes/{{planId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes",
+                "{{planId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Plan Postman {{sufijo}}\",\n  \"precioMensual\": 50000,\n  \"maxLibros\": 3,\n  \"diasPrestamo\": 10,\n  \"multaPorDia\": 1500,\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Precio actualizado\", () => pm.expect(Number(pm.response.json().precioMensual)).to.eql(50000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar plan (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes/{{planId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes",
+                "{{planId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - CRUD Bloques (R2)",
+      "description": "CRUD de Bloque (estantería). Token: GESTOR_INVENTARIO. Antes de crear busca un rango CDD libre entre los bloques activos; si los bloques existentes ya cubren todo el rango 0-999.999, verifica que el alta se rechace con 409 y omite el resto de la carpeta.",
+      "item": [
+        {
+          "name": "Crear bloque (201, o 409 si no hay rango CDD libre)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"P{{sufijo}}\",\n  \"ubicacion\": \"Depósito de prueba Postman\",\n  \"cddInicio\": {{bloqueCddInicio}},\n  \"cddFin\": {{bloqueCddFin}},\n  \"cantidadFilas\": 2,\n  \"anchuraFila\": 80,\n  \"alturaFila\": 30,\n  \"profundidadFila\": 25,\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"bloqueId\", \"\");",
+                  "if (pm.collectionVariables.get(\"bloqueHayRango\") === \"si\") {",
+                  "  pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "  pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "  pm.collectionVariables.set(\"bloqueId\", pm.response.json().id);",
+                  "  pm.test(\"Incluye detalle de filas\", () => pm.expect(pm.response.json().filas).to.have.lengthOf(2));",
+                  "} else {",
+                  "  pm.test(\"Sin rango CDD libre: rechazado con 409 (regla de negocio)\", () => pm.response.to.have.status(409));",
+                  "  pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sufijo único (hora) para que la colección se pueda ejecutar varias veces sin datos duplicados",
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));",
+                  "pm.sendRequest({ url: pm.environment.get(\"baseUrl\") + \"/api/bloques\",",
+                  "  header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"tokenInventario\") } }, (err, res) => {",
+                  "  const activos = res.json().filter(b => b.activo)",
+                  "    .map(b => ({ ini: Math.round(b.cddInicio * 1000), fin: Math.round(b.cddFin * 1000) }))",
+                  "    .sort((a, b) => a.ini - b.ini);",
+                  "  let cursor = 0, hueco = null;",
+                  "  for (const b of activos) { if (!hueco && b.ini > cursor) hueco = [cursor, b.ini - 1]; cursor = Math.max(cursor, b.fin + 1); }",
+                  "  if (!hueco && cursor <= 999999) hueco = [cursor, 999999];",
+                  "  const f = n => (n / 1000).toFixed(3);",
+                  "  pm.collectionVariables.set(\"bloqueHayRango\", hueco ? \"si\" : \"no\");",
+                  "  pm.collectionVariables.set(\"bloqueCddInicio\", hueco ? f(hueco[0]) : f(activos[0].ini));",
+                  "  pm.collectionVariables.set(\"bloqueCddFin\", hueco ? f(hueco[1]) : f(activos[0].fin));",
+                  "  // Rango de un bloque existente, para probar la superposición (409)",
+                  "  pm.collectionVariables.set(\"cddOcupadoInicio\", f(activos[0].ini));",
+                  "  pm.collectionVariables.set(\"cddOcupadoFin\", f(activos[0].fin));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar bloques (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver bloque (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques/{{bloqueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques",
+                "{{bloqueId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"bloqueId\")) { console.log(\"Sin bloque de prueba: se omite\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar bloque (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques/{{bloqueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques",
+                "{{bloqueId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"P{{sufijo}}\",\n  \"ubicacion\": \"Depósito editado\",\n  \"cddInicio\": {{bloqueCddInicio}},\n  \"cddFin\": {{bloqueCddFin}},\n  \"cantidadFilas\": 2,\n  \"anchuraFila\": 80,\n  \"alturaFila\": 30,\n  \"profundidadFila\": 25,\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ubicación actualizada\", () => pm.expect(pm.response.json().ubicacion).to.eql(\"Depósito editado\"));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"bloqueId\")) { console.log(\"Sin bloque de prueba: se omite\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear bloque con rango CDD superpuesto (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"X{{sufijo}}\",\n  \"ubicacion\": \"Depósito de prueba Postman\",\n  \"cddInicio\": {{cddOcupadoInicio}},\n  \"cddFin\": {{cddOcupadoFin}},\n  \"cantidadFilas\": 2,\n  \"anchuraFila\": 80,\n  \"alturaFila\": 30,\n  \"profundidadFila\": 25,\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar bloque (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques/{{bloqueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques",
+                "{{bloqueId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"bloqueId\")) { console.log(\"Sin bloque de prueba: se omite\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver bloque eliminado (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques/{{bloqueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques",
+                "{{bloqueId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"bloqueId\")) { console.log(\"Sin bloque de prueba: se omite\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - CRUD Usuarios y roles (R2, R6)",
+      "description": "Gestión de usuarios (solo ADMINISTRADOR). La contraseña se guarda con BCrypt y nunca se devuelve.",
+      "item": [
+        {
+          "name": "Listar roles (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "roles"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Existen al menos 2 roles\", () => pm.expect(pm.response.json().length).to.be.at.least(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear usuario (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"pm{{sufijo}}\",\n  \"contrasena\": \"secreto123\",\n  \"nombre\": \"Usuario\",\n  \"apellido\": \"Postman\",\n  \"email\": \"pm{{sufijo}}@biblioteca.local\",\n  \"roles\": [\n    \"GESTOR_INVENTARIO\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"usuarioId\", pm.response.json().id);",
+                  "pm.test(\"La respuesta NO expone la contraseña\", () => pm.expect(pm.response.json()).to.not.have.any.keys(\"contrasena\", \"password\"));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sufijo único (hora) para que la colección se pueda ejecutar varias veces sin datos duplicados",
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con el usuario nuevo (200 - BCrypt verifica la clave)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"pm{{sufijo}}\",\n  \"contrasena\": \"secreto123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar usuarios (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver usuario (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar usuario: agregar rol (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Usuario\",\n  \"apellido\": \"Editado\",\n  \"email\": \"pm{{sufijo}}@biblioteca.local\",\n  \"activo\": true,\n  \"roles\": [\n    \"GESTOR_INVENTARIO\",\n    \"GESTOR_MEMBRESIAS\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene 2 roles\", () => pm.expect(pm.response.json().roles).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear usuario con rol inexistente (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"otro{{sufijo}}\",\n  \"contrasena\": \"secreto123\",\n  \"nombre\": \"Usuario\",\n  \"apellido\": \"Postman\",\n  \"email\": \"otro{{sufijo}}@biblioteca.local\",\n  \"roles\": [\n    \"SUPERHEROE\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "pm.test(\"Rechazado (4xx)\", () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar usuario (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Relaciones 1:N y flujo de negocio (R1, R3)",
+      "description": "Recorre las relaciones Libro 1:N Ejemplar, Lector 1:N Suscripción 1:N Pago y Lector 1:N Préstamo, con reglas de negocio en la capa de servicio (409 cuando no se cumplen).",
+      "item": [
+        {
+          "name": "Buscar libro semilla 'Breve historia del tiempo'",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros?q=Breve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Breve"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const l = pm.response.json(); pm.test(\"Existe el libro de los datos demo\", () => pm.expect(l.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"libroSemillaId\", l[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar 2 ejemplares de un libro (201) - Libro 1:N Ejemplar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroSemillaId}}/ejemplares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroSemillaId}}",
+                "ejemplares"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Se crearon 2 ejemplares con código EJ-xxxxxx\", () => { pm.expect(e).to.have.lengthOf(2); pm.expect(e[0].codigo).to.match(/^EJ-\\d{6}$/); });",
+                  "const disp = e.find(x => x.estado === \"DISPONIBLE\") || e[0];",
+                  "pm.collectionVariables.set(\"ejemplarCodigo\", disp.codigo); pm.collectionVariables.set(\"ejemplarId\", disp.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar ejemplares del libro (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/{{libroSemillaId}}/ejemplares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "{{libroSemillaId}}",
+                "ejemplares"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar ejemplares filtrando ?estado=DISPONIBLE (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ejemplares?estado=DISPONIBLE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ejemplares"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "DISPONIBLE"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Todos DISPONIBLE\", () => pm.response.json().forEach(e => pm.expect(e.estado).to.eql(\"DISPONIBLE\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver ejemplar (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ejemplares/{{ejemplarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ejemplares",
+                "{{ejemplarId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar plan Premium",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/planes?soloActivos=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "planes"
+              ],
+              "query": [
+                {
+                  "key": "soloActivos",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json().find(x => x.nombre === \"Premium\") || pm.response.json()[0];",
+                  "pm.collectionVariables.set(\"planPremiumId\", p.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear lector para el flujo (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Flujo\",\n  \"apellido\": \"Postman\",\n  \"documento\": \"FL{{sufijo}}\",\n  \"email\": \"flujo@correo.com\",\n  \"telefono\": \"0981 123 123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"lectorFlujoId\", pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"sufijo\", String(Date.now()).slice(-7));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Préstamo sin suscripción vigente (409 - regla de negocio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": {{lectorFlujoId}},\n  \"ejemplarCodigo\": \"{{ejemplarCodigo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear suscripción (201) - Lector 1:N Suscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": {{lectorFlujoId}},\n  \"planId\": {{planPremiumId}},\n  \"meses\": 1,\n  \"medioPago\": \"EFECTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"suscripcionId\", pm.response.json().id);",
+                  "pm.test(\"Vigente y con el primer pago\", () => { const b = pm.response.json(); pm.expect(b.vigente).to.be.true; pm.expect(b.pagos).to.have.lengthOf(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar pago / renovar (201) - Suscripción 1:N Pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones/{{suscripcionId}}/pagos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones",
+                "{{suscripcionId}}",
+                "pagos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meses\": 2,\n  \"medioPago\": \"TRANSFERENCIA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Monto calculado\", () => pm.expect(Number(pm.response.json().monto)).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver suscripción con sus pagos (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones/{{suscripcionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones",
+                "{{suscripcionId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene 2 pagos\", () => pm.expect(pm.response.json().pagos).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar préstamo (201) - Lector 1:N Préstamo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": {{lectorFlujoId}},\n  \"ejemplarCodigo\": \"{{ejemplarCodigo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Cabecera Location apunta al recurso creado\", () => { pm.response.to.have.header(\"Location\"); pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/\\d+$/); });",
+                  "pm.collectionVariables.set(\"prestamoId\", pm.response.json().id);",
+                  "pm.test(\"Préstamo ACTIVO\", () => pm.expect(pm.response.json().estado).to.eql(\"ACTIVO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prestar el mismo ejemplar otra vez (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": {{lectorFlujoId}},\n  \"ejemplarCodigo\": \"{{ejemplarCodigo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar préstamos activos ?filtro=ACTIVO (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?filtro=ACTIVO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "filtro",
+                  "value": "ACTIVO"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo JSON\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Préstamos del lector (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorFlujoId}}/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorFlujoId}}",
+                "prestamos"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene 1 préstamo\", () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suscripciones del lector (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorFlujoId}}/suscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorFlujoId}}",
+                "suscripciones"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Tiene 1 suscripción\", () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar devolución (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos/{{prestamoId}}/devolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos",
+                "{{prestamoId}}",
+                "devolucion"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"volvioDanado\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Préstamo DEVUELTO\", () => pm.expect(pm.response.json().estado).to.eql(\"DEVUELTO\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar lector con historial (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/{{lectorFlujoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "{{lectorFlujoId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar suscripción (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones/{{suscripcionId}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones",
+                "{{suscripcionId}}",
+                "cancelar"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CANCELADA\", () => pm.expect(pm.response.json().estado).to.eql(\"CANCELADA\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Panel / resumen (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/panel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "panel"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Validación y errores uniformes (R4)",
+      "description": "Bean Validation (400) y formato de error JSON uniforme en todos los casos.",
+      "item": [
+        {
+          "name": "Libro con datos inválidos (400 + errores por campo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"abc\",\n  \"titulo\": \"\",\n  \"autor\": \"\",\n  \"anioPublicacion\": 3000,\n  \"clasificacionCdd\": -1,\n  \"altura\": 0,\n  \"profundidad\": null,\n  \"grosor\": 2,\n  \"stockMinimo\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "pm.test(\"Lista los campos inválidos\", () => { const c = pm.response.json().errores.map(e => e.campo); pm.expect(c).to.include.members([\"isbn\", \"titulo\", \"autor\", \"anioPublicacion\", \"clasificacionCdd\", \"profundidad\", \"stockMinimo\"]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lector con email inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"A\",\n  \"apellido\": \"B\",\n  \"documento\": \"123\",\n  \"email\": \"no-es-email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });",
+                  "pm.test(\"Campo email\", () => pm.expect(pm.response.json().errores.map(e => e.campo)).to.include(\"email\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suscripción con medio de pago inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": 1,\n  \"planId\": 1,\n  \"meses\": 1,\n  \"medioPago\": \"BITCOIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suscripción con meses fuera de rango (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/suscripciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "suscripciones"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": 1,\n  \"planId\": 1,\n  \"meses\": 50,\n  \"medioPago\": \"EFECTIVO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON mal formado (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"isbn\": \"123\", \"titulo\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Parámetro de tipo incorrecto en la ruta (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtro con valor inválido (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?filtro=CUALQUIERA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "filtro",
+                  "value": "CUALQUIERA"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recurso inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Préstamo con lector inexistente (404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": 999999,\n  \"ejemplarCodigo\": \"EJ-000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Método no permitido (405)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Seguridad: 401 y 403 por rol (R6)",
+      "description": "Endpoints protegidos según el rol. 401 = sin sesión válida, 403 = sesión válida sin permiso.",
+      "item": [
+        {
+          "name": "Sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token inválido (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token.falso.123"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token mal firmado (401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsInJvbGVzIjpbIkFETUlOSVNUUkFET1IiXX0.firmaInventada"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INVENTARIO no accede a lectores (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INVENTARIO no gestiona usuarios (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MEMBRESÍAS puede LEER libros (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MEMBRESÍAS no puede CREAR libros (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isbn\": \"978000{{sufijo}}\",\n  \"titulo\": \"Libro de prueba Postman\",\n  \"autor\": \"Autor Prueba\",\n  \"editorial\": \"Editorial X\",\n  \"anioPublicacion\": 2020,\n  \"genero\": \"Ciencia\",\n  \"idioma\": \"Español\",\n  \"clasificacionCdd\": 510.5,\n  \"altura\": 20,\n  \"profundidad\": 14,\n  \"grosor\": 2.5,\n  \"stockMinimo\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MEMBRESÍAS no accede a bloques (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MEMBRESÍAS no gestiona usuarios (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMembresias}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreUsuario\": \"pm{{sufijo}}\",\n  \"contrasena\": \"secreto123\",\n  \"nombre\": \"Usuario\",\n  \"apellido\": \"Postman\",\n  \"email\": \"pm{{sufijo}}@biblioteca.local\",\n  \"roles\": [\n    \"GESTOR_INVENTARIO\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INVENTARIO no registra préstamos (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lectorId\": 1,\n  \"ejemplarCodigo\": \"EJ-000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en formato JSON uniforme (ApiError)\", () => { const b = pm.response.json(); pm.expect(b).to.include.keys(\"timestamp\", \"estado\", \"error\", \"mensaje\", \"ruta\", \"errores\"); pm.expect(b.estado).to.eql(pm.response.code); pm.expect(b.errores).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN accede a todo: lectores (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lectores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lectores"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMIN accede a todo: bloques (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bloques",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bloques"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - CORS restringido (R7)",
+      "description": "Simula las peticiones del navegador enviando la cabecera Origin. Solo se acepta el origen del frontend; cualquier otro se rechaza (403, sin cabecera Access-Control-Allow-Origin). Nota: usar Postman de escritorio (el agente web del navegador no permite fijar Origin).",
+      "item": [
+        {
+          "name": "Preflight desde el frontend (200 + cabeceras CORS)",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origenFrontend}}"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "authorization,content-type"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Access-Control-Allow-Origin = origen del frontend (no *)\", () => { const v = pm.response.headers.get(\"Access-Control-Allow-Origin\"); pm.expect(v).to.eql(pm.environment.get(\"origenFrontend\") || pm.collectionVariables.get(\"origenFrontend\")); pm.expect(v).to.not.eql(\"*\"); });",
+                  "pm.test(\"Permite el método POST\", () => pm.expect(pm.response.headers.get(\"Access-Control-Allow-Methods\")).to.include(\"POST\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preflight desde un origen NO permitido (403)",
+          "request": {
+            "method": "OPTIONS",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://sitio-malicioso.com"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "GET"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sin Access-Control-Allow-Origin\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET con Origin del frontend (200 + ACAO)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origenFrontend}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Access-Control-Allow-Origin = origen del frontend (no *)\", () => { const v = pm.response.headers.get(\"Access-Control-Allow-Origin\"); pm.expect(v).to.eql(pm.environment.get(\"origenFrontend\") || pm.collectionVariables.get(\"origenFrontend\")); pm.expect(v).to.not.eql(\"*\"); });",
+                  "pm.test(\"Expone la cabecera Location\", () => pm.expect(pm.response.headers.get(\"Access-Control-Expose-Headers\") || \"\").to.include(\"Location\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET con Origin NO permitido (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenInventario}}"
+              },
+              {
+                "key": "Origin",
+                "value": "http://sitio-malicioso.com"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "libros"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sin Access-Control-Allow-Origin\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.be.false);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 - Documentación OpenAPI / Swagger (R5)",
+      "description": "La especificación y la interfaz de Swagger son públicas y navegables desde el navegador.",
+      "item": [
+        {
+          "name": "Especificación OpenAPI en JSON (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3",
+                "api-docs"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Es un documento OpenAPI 3\", () => pm.expect(d.openapi).to.match(/^3\\./));",
+                  "pm.test(\"Documenta los recursos principales\", () => { const p = Object.keys(d.paths); [\"/api/libros\", \"/api/lectores\", \"/api/auth/login\", \"/api/prestamos\"].forEach(x => pm.expect(p).to.include(x)); });",
+                  "pm.test(\"Declara seguridad Bearer JWT\", () => pm.expect(JSON.stringify(d.components || {})).to.match(/bearer/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swagger UI (200 HTML)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/swagger-ui.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "swagger-ui.html"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve la página HTML de Swagger UI\", () => pm.expect(pm.response.text()).to.match(/swagger/i));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenInventario",
+      "value": ""
+    },
+    {
+      "key": "tokenMembresias",
+      "value": ""
+    },
+    {
+      "key": "sufijo",
+      "value": ""
+    },
+    {
+      "key": "libroId",
+      "value": ""
+    },
+    {
+      "key": "lectorId",
+      "value": ""
+    },
+    {
+      "key": "planId",
+      "value": ""
+    },
+    {
+      "key": "bloqueId",
+      "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
+    },
+    {
+      "key": "bloqueHayRango",
+      "value": ""
+    },
+    {
+      "key": "bloqueCddInicio",
+      "value": ""
+    },
+    {
+      "key": "bloqueCddFin",
+      "value": ""
+    },
+    {
+      "key": "cddOcupadoInicio",
+      "value": ""
+    },
+    {
+      "key": "cddOcupadoFin",
+      "value": ""
+    },
+    {
+      "key": "libroSemillaId",
+      "value": ""
+    },
+    {
+      "key": "ejemplarCodigo",
+      "value": ""
+    },
+    {
+      "key": "ejemplarId",
+      "value": ""
+    },
+    {
+      "key": "planPremiumId",
+      "value": ""
+    },
+    {
+      "key": "lectorFlujoId",
+      "value": ""
+    },
+    {
+      "key": "suscripcionId",
+      "value": ""
+    },
+    {
+      "key": "prestamoId",
+      "value": ""
+    }
+  ]
+}

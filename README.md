@@ -29,6 +29,62 @@ El sistema gestiona el inventario de una biblioteca (libros, ejemplares y su ubi
 
 ## 3. Cómo levantar el sistema
 
+### 3.0 Inicio rápido con los scripts (recomendado)
+
+La carpeta [script/](script) tiene scripts de Bash que automatizan todos los pasos. Funcionan en macOS y Linux (en Windows, usar WSL o Git Bash). Se ejecutan desde la raíz del repositorio:
+
+```bash
+# 1. Crear la base y cargar los scripts SQL (elegir una opción)
+./script/db.sh               # PostgreSQL instalado localmente (Postgres.app, Homebrew, etc.)
+./script/db.sh --docker      # PostgreSQL en Docker (usa docker-compose.yml)
+
+# 2. Levantar backend y frontend en segundo plano
+./script/levantar.sh
+
+# 3. (Opcional) Ver en vivo las llamadas a la API
+./script/logs.sh
+
+# 4. Detener backend y frontend
+./script/detener.sh
+```
+
+Cuando termina `levantar.sh`, el sistema queda disponible en:
+
+- Frontend: http://localhost:4200
+- API: http://localhost:8080/api
+- Swagger UI: http://localhost:8080/swagger-ui.html
+
+Descripción de cada script:
+
+| Script | Qué hace | Opciones |
+|---|---|---|
+| `db.sh` | Verifica que PostgreSQL esté corriendo, crea el rol y la base `biblioteca` si no existen y aplica los scripts de [sql/](sql) con Flyway. Se puede ejecutar varias veces sin problema: solo aplica los scripts nuevos. | `--docker` levanta y usa el contenedor de `docker-compose.yml` · `--reset` borra la base y la crea de nuevo (pide confirmación; con `-y` no pregunta) · `--sin-migrar` solo crea rol y base |
+| `levantar.sh` | Levanta el backend (`mvn spring-boot:run`) y el frontend (`npm start`) en segundo plano. La primera vez ejecuta `npm install`. Antes de arrancar el backend comprueba que la base responda. | `--backend` solo el backend · `--frontend` solo el frontend · `--logs` al terminar queda mostrando las llamadas a la API |
+| `logs.sh` | Muestra los logs en vivo (Ctrl+C sale del log; la aplicación sigue corriendo). | sin argumento: llamadas HTTP a la API · `backend` · `frontend` · `todo` · `errores` (solo respuestas 4xx/5xx) |
+| `detener.sh` | Detiene el backend y el frontend y libera los puertos 8080 y 4200. La base de datos no se toca (con Docker se detiene con `docker compose stop`). | — |
+| `config.sh` | Configuración compartida que cargan los demás scripts. No se ejecuta directamente. | — |
+| `Migrar.java` | Programa que usa `db.sh` para aplicar las migraciones de Flyway sin arrancar Spring Boot. | — |
+
+Los logs quedan en la carpeta `logs/` (`backend.log`, `frontend.log` y `accesos.log`, con una línea por cada llamada a la API).
+
+Todos los valores de [config.sh](script/config.sh) se pueden cambiar con variables de entorno al llamar al script, por ejemplo:
+
+```bash
+DB_PORT=5433 ./script/db.sh
+BACKEND_PORT=9090 FRONTEND_PORT=4300 ./script/levantar.sh
+```
+
+| Variable | Valor por defecto |
+|---|---|
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | `localhost` / `5432` / `biblioteca` |
+| `DB_USER` / `DB_PASSWORD` | `biblioteca` / `biblioteca` |
+| `PG_SUPERUSER` | el usuario del sistema operativo (superusuario de PostgreSQL local, usado solo para crear el rol y la base) |
+| `BACKEND_PORT` / `FRONTEND_PORT` | `8080` / `4200` |
+
+`db.sh`, `levantar.sh` y `logs.sh` muestran su ayuda con `--help`, por ejemplo `./script/db.sh --help`.
+
+Si preferís hacer los pasos a mano, seguí las secciones 3.1 a 3.3.
+
 ### 3.1 Base de datos
 
 **Opción A: con Docker** (recomendada para una máquina limpia):
@@ -121,6 +177,8 @@ Lectores de demostración: **María González** tiene una suscripción Premium v
 │       ├── layout/                  Barra de navegación (menús según el rol)
 │       ├── shared/                  Componentes y pipes reutilizables
 │       └── pages/                   Una carpeta por pantalla
+├── sql/                             Scripts SQL de la base (migraciones de Flyway)
+├── script/                          Scripts para crear la base, levantar, ver logs y detener el sistema
 ├── docker-compose.yml               PostgreSQL para desarrollo
 └── definicion_proyecto_biblioteca_v2.md   Definición funcional del sistema
 ```
