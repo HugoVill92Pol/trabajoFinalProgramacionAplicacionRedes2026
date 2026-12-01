@@ -1,0 +1,42 @@
+# Configuración del backend. Cada valor se puede sobrescribir con una variable de entorno
+# (por ejemplo DB_URL), sin tocar este archivo.
+# Sintaxis ${VARIABLE:valor-por-defecto}: usa la variable de entorno si existe; si no, el valor de la derecha.
+spring:
+  application:
+    name: biblioteca
+  # Conexión a PostgreSQL (URL JDBC, usuario y contraseña).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/biblioteca}
+    username: ${DB_USER:biblioteca}
+    password: ${DB_PASSWORD:biblioteca}
+  jpa:
+    # El esquema lo crea Flyway; Hibernate solo verifica que las entidades coincidan con las tablas.
+    hibernate:
+      ddl-auto: validate
+    # false: la sesión de Hibernate se cierra al terminar el service, no al terminar de escribir la respuesta.
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true # si se loguea el SQL, que salga indentado
+  # Flyway ejecuta al arrancar los scripts V1__, V2__... que todavía no se aplicaron a la base.
+  flyway:
+    locations: classpath:db/migration
+
+server:
+  # Puerto HTTP del backend.
+  port: ${PORT:8080}
+
+app:
+  # Único origen al que se le permite llamar a la API desde el navegador (CORS).
+  cors:
+    origen-permitido: ${CORS_ORIGEN:http://localhost:4200}
+  jwt:
+    # Clave para firmar los tokens (HS256, mínimo 32 caracteres). En producción se define por variable de entorno.
+    secreto: ${JWT_SECRETO:clave-de-desarrollo-biblioteca-cambiar-en-produccion-2026}
+    # Cuánto dura válido un token antes de tener que volver a iniciar sesión (480 min = 8 horas).
+    duracion-minutos: ${JWT_DURACION_MINUTOS:480}
+
+# Documentación interactiva de la API (Swagger UI).
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

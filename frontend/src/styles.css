@@ -1,0 +1,12 @@
+/* Estilos globales. La base visual es Bootstrap 5 (incluido en angular.json). */
+body {
+  background-color: #f6f7f9;
+}
+
+main .table {
+  background-color: #fff;
+}
+
+a.card:hover {
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+}

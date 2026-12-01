@@ -4,3 +4,21 @@
 
 # macOS
 .DS_Store
+
+# Editores
+.vscode/
+.idea/
+
+# Backend (Maven)
+backend/target/
+
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Logs y PIDs generados por los scripts de script/
+logs/
+
+# Configurar modo deputacion backend en visual studio code
+!.vscode/launch.json
