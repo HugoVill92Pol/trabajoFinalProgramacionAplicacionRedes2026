@@ -19,3 +19,6 @@ frontend/.angular/
 
 # Logs y PIDs generados por los scripts de script/
 logs/
+
+# Configurar modo deputacion backend en visual studio code
+!.vscode/launch.json
